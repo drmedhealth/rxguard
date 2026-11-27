@@ -98,3 +98,37 @@ describe("InteractionsPanel safety states", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+describe("InteractionsPanel stale and deterministic results", () => {
+  it("hides the summary, findings and sources of a stale report and offers Re-run", () => {
+    const major = DEMO_REPORT.findings.find((f) => f.severity === "major");
+    if (!major) throw new Error("demo has a major finding");
+    useAnalysisStore
+      .getState()
+      .setReport(report({ findings: [{ ...major, medAId: "w", medBId: "a", pairKey: "a::w" }] }));
+    useMedsStore.getState().replaceAll([warfarin, { ...aspirin, name: "Aspirin EC" }]);
+    render(<InteractionsPanel />);
+    expect(screen.getByRole("button", { name: "Re-run" })).toBeInTheDocument();
+    expect(screen.queryByText("Summary text.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Findings")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No interactions identified/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Label sources")).not.toBeInTheDocument();
+    expect(screen.queryByText(/major interaction flagged/)).not.toBeInTheDocument();
+  });
+
+  it("shows duplicate-ingredient warnings without an API key", () => {
+    useSettingsStore.setState({ storedKeys: [] });
+    useMedsStore.getState().replaceAll([
+      makeMed({ id: "t", name: "Tylenol", ingredients: ["acetaminophen"] }),
+      makeMed({
+        id: "n",
+        name: "Acetaminophen / Hydrocodone Bitartrate (Norco)",
+        ingredients: ["acetaminophen", "hydrocodone"],
+        strength: "325 mg / 5 mg",
+      }),
+    ]);
+    render(<InteractionsPanel />);
+    expect(screen.getByText("Possible duplicate therapy")).toBeInTheDocument();
+    expect(screen.getByText("Same active ingredient: Acetaminophen")).toBeInTheDocument();
+  });
+});

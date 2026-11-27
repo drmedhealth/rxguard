@@ -21,6 +21,8 @@ const FACTOR_LABEL: Record<ConditionAlert["factor"], string> = {
   kidney: "Kidney",
   liver: "Liver",
   allergy: "Allergy",
+  sex: "Sex",
+  weight: "Weight",
   condition: "Condition",
 };
 
@@ -69,7 +71,7 @@ export function ContextNotes({ lifestyle, alerts, medsById, hasProfile }: Props)
         <CardHeader
           as="h3"
           title="Condition-aware alerts"
-          description="Based on the age, pregnancy, kidney, liver and allergy details in your profile."
+          description="Based on the age, sex, weight, pregnancy, kidney, liver and allergy details in your profile."
         />
         <div className="mt-4">
           {!hasProfile ? (

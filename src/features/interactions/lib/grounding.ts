@@ -113,6 +113,13 @@ export function relevantExcerpt(text: string, terms: string[], maxChars: number)
   return out;
 }
 
+/**
+ * Separator between the texts of several labels merged into one section (a
+ * combination product has one label per ingredient). Each part gets its own
+ * excerpt so the second ingredient's label is never crowded out.
+ */
+export const LABEL_PART_SEPARATOR = " <<<label-part>>> ";
+
 export interface MedGrounding {
   text: string;
   /** The exact excerpt sent per section, used to verify citations. */
@@ -144,11 +151,12 @@ export function buildMedGrounding(
     if (!body) continue;
     // Tag-like text is removed so label content cannot close or forge section tags
     // (plain comparisons such as "CrCl < 30 mL/min" are kept).
-    const excerpt = relevantExcerpt(
-      body.replace(/<\/?[A-Za-z_][\w-]*\s*>/g, " "),
-      terms,
-      maxCharsPerSection,
-    );
+    const segments = body.split(LABEL_PART_SEPARATOR).filter((part) => part.trim());
+    const perPart = Math.floor(maxCharsPerSection / Math.max(1, segments.length));
+    const excerpt = segments
+      .map((part) => relevantExcerpt(part.replace(/<\/?[A-Za-z_][\w-]*\s*>/g, " "), terms, perPart))
+      .filter(Boolean)
+      .join(" … ");
     if (!excerpt) continue;
     excerpts[section] = excerpt;
     parts.push(`<${section}>\n${excerpt}\n</${section}>`);

@@ -10,9 +10,12 @@ interface AnalysisState {
   report: InteractionReport | null;
   status: AnalysisStatus;
   stage: AnalysisStage | null;
+  /** Model calls finished out of the total, while a check runs. */
+  progress: { done: number; total: number } | null;
   error: { title: string; hint?: string } | null;
   setRunning: () => void;
   setStage: (stage: AnalysisStage) => void;
+  setProgress: (done: number, total: number) => void;
   setReport: (report: InteractionReport) => void;
   setError: (error: { title: string; hint?: string }) => void;
   setIdle: () => void;
@@ -25,13 +28,16 @@ export const useAnalysisStore = create<AnalysisState>()(
       report: null,
       status: "idle",
       stage: null,
+      progress: null,
       error: null,
-      setRunning: () => set({ status: "running", stage: "labels", error: null }),
+      setRunning: () => set({ status: "running", stage: "labels", progress: null, error: null }),
       setStage: (stage) => set({ stage }),
-      setReport: (report) => set({ report, status: "success", stage: "done", error: null }),
-      setError: (error) => set({ status: "error", stage: null, error }),
-      setIdle: () => set({ status: "idle", stage: null }),
-      clear: () => set({ report: null, status: "idle", stage: null, error: null }),
+      setProgress: (done, total) => set({ progress: { done, total } }),
+      setReport: (report) =>
+        set({ report, status: "success", stage: "done", progress: null, error: null }),
+      setError: (error) => set({ status: "error", stage: null, progress: null, error }),
+      setIdle: () => set({ status: "idle", stage: null, progress: null }),
+      clear: () => set({ report: null, status: "idle", stage: null, progress: null, error: null }),
     }),
     {
       ...persistOptions<AnalysisState, Pick<AnalysisState, "report">>("analysis", 1, (s) => ({

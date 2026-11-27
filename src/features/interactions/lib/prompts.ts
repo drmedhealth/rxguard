@@ -36,6 +36,8 @@ Return JSON with:
 function describeProfile(profile: Profile): string {
   const lines = [
     `Age: ${profile.age ?? "not given"}`,
+    `Sex: ${profile.sex === "not-specified" ? "not given" : profile.sex}`,
+    `Weight: ${profile.weightKg === null ? "not given" : `${profile.weightKg} kg`}`,
     `Pregnancy: ${profile.pregnancy}`,
     `Kidney function: ${profile.kidney}`,
     `Liver function: ${profile.liver}`,
@@ -58,7 +60,7 @@ ${describeProfile(profile)}
 
 Return JSON with:
 - lifestyle: notable food, alcohol and supplement interactions for each medication (e.g. grapefruit, leafy greens/vitamin K, alcohol, St John's wort, NSAIDs sold over the counter). "agent" names the food/drink/supplement. Only include relevant ones.
-- conditionAlerts: cautions that apply to THIS patient's profile (age, pregnancy, kidney, liver, allergies, conditions). Use factor "allergy" for possible allergy or cross-sensitivity. Omit factors that are unknown or not applicable. Return an empty list when nothing applies.`,
+- conditionAlerts: cautions that apply to THIS patient's profile (age, sex, weight, pregnancy, kidney, liver, allergies, conditions). Use factor "allergy" for possible allergy or cross-sensitivity. Omit factors that are unknown or not applicable. Return an empty list when nothing applies.`,
     },
   ];
 }
