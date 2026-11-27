@@ -14,7 +14,7 @@ By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md)
 ## Getting started
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/rxguard.git
+git clone https://github.com/drmedhealth/rxguard.git
 cd rxguard
 npm install          # also installs the Husky pre-commit hook
 npm run dev

@@ -20,8 +20,8 @@ const ITEMS: Array<{ icon: IconName; title: string; body: string }> = [
   },
   {
     icon: "lock",
-    title: "Nothing leaves your device",
-    body: "No accounts, no backend. Your list, profile and history live in this browser; keys are AES-GCM encrypted.",
+    title: "No RxGuard server",
+    body: "No accounts, no backend. Your list, profile and history live in this browser and go only to the services you choose; keys are AES-GCM encrypted.",
   },
 ];
 

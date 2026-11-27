@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | Yes       |
+| 0.2.x   | Yes       |
+| 0.1.x   | No        |
 
 ## Reporting a vulnerability
 
@@ -20,7 +21,8 @@ RxGuard has **no backend**. It is a static site, and every request to an AI prov
 2. **Device key.** On first use, the app generates an AES-GCM 256-bit `CryptoKey` with WebCrypto (`crypto.subtle.generateKey`) and `extractable: false`. It is stored in IndexedDB (database `rxguard`, store `keys`). Because it is non-extractable, its raw bytes cannot be read by JavaScript, including RxGuard's own code.
 3. **Encryption at rest.** Each provider key is encrypted with a fresh random 96-bit IV. Only the envelope `{ v: 1, iv, ct }` (base64) is written to `localStorage` under `rxguard.keys.v1`.
 4. **Use.** When a request is made, the key is decrypted in memory and placed in that provider's auth header (or, for Gemini, its API key parameter). It is not logged, persisted in plain text, or included in error reports.
-5. **Removal.** **Clear keys** deletes `rxguard.keys.v1` and the device `CryptoKey`. Clearing the site data in your browser removes everything.
+5. **Removal.** **Clear keys** deletes `rxguard.keys.v1` and the device `CryptoKey`. **Settings → Delete all my data** removes everything RxGuard stored: localStorage, IndexedDB, the keys, Cache Storage and the service worker.
+6. **Backups.** Exported backup files never contain API keys, but they do contain your health information in plain JSON. Store them like any other medical document.
 
 ## Threat model
 
@@ -30,6 +32,9 @@ RxGuard has **no backend**. It is a static site, and every request to an AI prov
 - Keys leaking to third parties: the CSP `connect-src` in `render.yaml` limits outbound connections to the known provider, RxNav and openFDA endpoints.
 - Clickjacking (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) and MIME sniffing (`nosniff`).
 - Model output injection: all LLM output is parsed as data, validated with zod, and rendered through React's escaping. It is never inserted as HTML.
+- Imported backups are untrusted input: they are size-limited, parsed as JSON, validated with zod and previewed before anything is written.
+- The service worker only handles same-origin GET requests and never caches requests to AI providers, RxNav or openFDA.
+- Donation addresses are asserted exactly in a unit test. Only trust the addresses on rxguard.app or github.com/drmedhealth/rxguard; forks may change them.
 
 **Out of scope (not fully mitigated)**
 

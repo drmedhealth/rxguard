@@ -6,7 +6,7 @@ RxGuard is a **static, client-only** Next.js 16 (App Router) application. `next 
 
 ```
 src/
-├─ app/                 Route shell: layout, page, globals.css (design tokens), icons, OG image, sitemap, robots
+├─ app/                 Routes (/, /privacy, /terms, /support, 404), globals.css (design tokens), icons, OG image, sitemap, robots
 ├─ components/
 │  ├─ ui/               Design-system primitives: Button, Card, Badge, Field, Drawer, Tabs, Skeleton, EmptyState, ErrorBoundary…
 │  └─ layout/           Header, Footer, ThemeToggle, DisclaimerBanner, CommandPalette (cmdk), Workspace, Providers
@@ -17,9 +17,11 @@ src/
 │  ├─ schedule/         Dose timeline, reminders, adherence history
 │  ├─ profile/          Condition-aware profile form
 │  ├─ tips/             Streamed generic & cost tips
-│  ├─ wallet-card/      Printable wallet card
-│  ├─ settings/         BYOK settings drawer, onboarding
-│  └─ demo/             Sample medications and precomputed results
+│  ├─ wallet-card/      Printable wallet card (+ optional card details)
+│  ├─ settings/         BYOK settings drawer, onboarding card, first-run guide
+│  ├─ data/             Backup/restore (versioned JSON) and "Delete all my data"
+│  ├─ support/          QR code rendering and copy button for /support
+│  └─ demo/             Demo sandbox, sample medications and precomputed results
 ├─ domain/schemas.ts    Every zod schema and inferred domain type, in one place
 ├─ stores/              zustand stores: meds, profile, settings, analysis, adherence, ui
 └─ lib/
@@ -68,7 +70,15 @@ sequenceDiagram
   S-->>UI: findings, lifestyle notes, condition alerts
 ```
 
-In demo mode without a key, steps 3 to 12 are replaced by the precomputed report in `features/demo`.
+In demo mode without a key, steps 3 to 12 are replaced by the precomputed report in `features/demo`, but only while the list and profile match the sample exactly (compared by `inputKey`).
+
+**Combination products.** Labels are fetched per ingredient (deduplicated across the list) and merged for grounding; each ingredient's text gets its own excerpt budget. An ingredient with no label is reported in `labelGaps`.
+
+**Batching.** Pairs are sent in batches of `PAIRS_PER_BATCH` (18) with at most two calls in flight; findings are merged per pair (most severe wins) and progress is reported to the UI.
+
+**Stale reports.** `useCurrentReport()` withholds a report whose `medIds` or `inputKey` no longer match the list and profile: the panel shows only the stale notice and Re-run, the tab badge and wallet card ignore it.
+
+**Deterministic checks.** `features/interactions/lib/duplicates.ts` flags the same product twice, a shared active ingredient (normalised: salts stripped, paracetamol = acetaminophen, a small brand table for manual entries), same-class pairs and total daily acetaminophen. It runs on every render, needs no key, and is never stale.
 
 **Grounding and citations.** Each finding must cite `{ drug, section, quote }`. The allowed sections are `boxed_warning`, `contraindications`, `drug_interactions`, `warnings`, `warnings_and_cautions`, `precautions`, `use_in_specific_populations`, `pregnancy` and `general_knowledge`. After validation, RxGuard checks that every cited section was actually present in the excerpts sent for that drug. A citation that cannot be verified is marked unverified. A `general_knowledge` citation is shown as "not label-grounded".
 
@@ -76,13 +86,19 @@ The NIH RxNav interaction API was discontinued in 2024 and is not used.
 
 ## 3. State stores (zustand)
 
-| Store      | Contents                                                                                                       | Persistence                   |
-| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `meds`     | Medication list (name, RxCUI, ingredients, strength, dose, frequency, times, source)                           | localStorage                  |
-| `profile`  | Age, pregnancy status, kidney and liver function, allergies, conditions                                        | localStorage                  |
-| `settings` | Provider, model per provider, Ollama base URL, 3D quality, reminders, demo flag. **Keys are not stored here.** | localStorage                  |
-| `analysis` | Latest report, status, error, and the AbortController of the request in flight                                 | Latest report in localStorage |
-| `ui`       | Active tab, drawer and command-palette state                                                                   | Memory                        |
+| Store       | Contents                                                                                                                       | Persistence                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `meds`      | Medication list (name, RxCUI, ingredients, strength, dose, frequency, times, source)                                           | localStorage                  |
+| `profile`   | Age, pregnancy status, kidney and liver function, allergies, conditions                                                        | localStorage                  |
+| `settings`  | Provider, model per provider, Ollama base URL, 3D quality, reminders, first-run guide dismissed. **Keys are not stored here.** | localStorage                  |
+| `analysis`  | Latest report, status, stage, batch progress and error (the AbortController lives in `runAnalysis`)                            | Latest report in localStorage |
+| `adherence` | Dose history mirror                                                                                                            | IndexedDB                     |
+| `prn`       | As-needed dose log (90-day retention)                                                                                          | localStorage                  |
+| `wallet`    | Optional wallet-card details (never sent to an AI model)                                                                       | localStorage                  |
+| `demo`      | Whether the demo sandbox is active                                                                                             | Memory                        |
+| `ui`        | Active tab, drawer and command-palette state                                                                                   | Memory                        |
+
+**Demo sandbox.** Persisted user-data stores write through `sandboxAwareStorage` (`stores/persist.ts`), which ignores writes while `demoStore.active` is true; the adherence store keeps changes in memory. Entering the demo swaps sample data into memory; exiting rehydrates every store from storage. Settings are not sandboxed.
 
 ## 4. Storage map
 
@@ -101,7 +117,11 @@ The NIH RxNav interaction API was discontinued in 2024 and is not used.
 | `cache`      | `{ url, value, expiresAt }`: RxNav responses (30-day TTL) and openFDA responses (7-day TTL) |
 | `adherence`  | Dose check-offs `{ id: date + med + time, date, medId, time, status, takenAt }`             |
 
-**Clear keys** removes `rxguard.keys.v1` and deletes the device key. Clearing site data in the browser removes everything.
+**Cache Storage:** `rxguard-shell-<build hash>` holds the app shell for offline use (see section 9).
+
+**Clear keys** removes `rxguard.keys.v1` and deletes the device key. **Delete all my data** (Settings) removes every `rxguard.*` localStorage key and the theme, deletes the IndexedDB database, clears Cache Storage and unregisters the service worker.
+
+**Backups** (`features/data/lib/backup.ts`) are JSON files `{ app: "rxguard", version, exportedAt, data }` with medications, profile, wallet details, dose history, the as-needed log and preferences. API keys are never included. Imports are parsed, run through `migrateBackup` (one step per future format version), validated with zod, previewed, then merged (add new items by id) or replaced.
 
 ## 5. AI layer (`src/lib/ai`)
 
@@ -178,6 +198,20 @@ All adapters throw `AIError` with a `kind` and a user-facing hint:
 | Adapters    | Vitest with mocked `fetch` and a mocked `@anthropic-ai/sdk` | Request shape (for example no `temperature` for Anthropic), error mapping, refusal handling, repair retry                                                  |
 | API clients | Vitest with mocked `fetch`                                  | RxNav and openFDA parsing, caching, cancellation                                                                                                           |
 | Components  | React Testing Library                                       | Severity badges, empty states and key UI states                                                                                                            |
-| Smoke       | Playwright (optional in CI)                                 | Home loads, demo mode works, the Settings drawer opens                                                                                                     |
+| Smoke       | Playwright                                                  | Home, demo sandbox and exit, Settings drawer, theme, /privacy, /terms, /support, 404, a 390px mobile viewport                                              |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the build on Node 24 (Node 20 is end-of-life). A separate e2e job runs with `continue-on-error`.
+
+## 9. Offline (PWA)
+
+`npm run build` runs `next build` and then `scripts/generate-sw.mjs`, which writes `out/sw.js`. Its cache name is stamped with a hash of the build's files, so each deploy replaces the previous cache on activation. The worker:
+
+- precaches the pages (`/`, `/privacy`, `/terms`, `/support`, `/404`), `/_next/static/*`, icons and the manifest;
+- serves navigations network-first, falling back to the cached page when offline;
+- handles only same-origin `GET` requests, so calls to AI providers, RxNav and openFDA are never intercepted or cached.
+
+`components/layout/ServiceWorker.tsx` registers it in production builds only. `render.yaml` serves `/sw.js` with `Cache-Control: no-cache`.
+
+## 10. Content pages
+
+`/privacy`, `/terms` (with the accessibility statement) and `/support` use `components/layout/PageShell.tsx` (disclaimer, header, footer). The donation configuration lives in `src/lib/support.ts`; a unit test asserts the BTC and ETH addresses exactly, and QR codes are rendered locally from `qrcode`'s module matrix as an SVG path.
