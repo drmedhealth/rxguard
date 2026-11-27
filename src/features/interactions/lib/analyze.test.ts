@@ -2,7 +2,7 @@ import { EMPTY_PROFILE, type InteractionLLMOutput, type ContextLLMOutput } from 
 import type { LLMProvider } from "@/lib/ai";
 import { makeMed } from "@/test/fixtures";
 import { describe, expect, it, vi } from "vitest";
-import { analyzeInteractions, isReportStale } from "./analyze";
+import { analyzeInteractions, isReportStale, reportInputKey } from "./analyze";
 import type { DrugLabel } from "./openfda";
 
 const warfarin = makeMed({ id: "w", name: "Warfarin", ingredients: ["warfarin"] });
@@ -126,7 +126,47 @@ describe("analyzeInteractions", () => {
       },
     });
     expect(report.sources).toEqual([]);
+    // A failed lookup is recorded so the UI can warn instead of implying full grounding.
+    expect(report.labelErrors).toEqual(["w", "a"]);
     expect(warn).toHaveBeenCalled();
+  });
+
+  it("does not record a label error when openFDA simply has no label", async () => {
+    const { provider } = fakeProvider(
+      { summary: "", findings: [] },
+      { lifestyle: [], conditionAlerts: [] },
+    );
+    const report = await analyzeInteractions(provider, [warfarin, aspirin], EMPTY_PROFILE, {
+      labelFetcher: async () => null,
+    });
+    expect(report.labelErrors).toEqual([]);
+    expect(report.sources).toEqual([]);
+  });
+
+  it("counts model findings that reference unknown medications", async () => {
+    const finding = {
+      severity: "major" as const,
+      title: "x",
+      mechanism: "x",
+      management: "x",
+      confidence: "high" as const,
+      evidence: [],
+    };
+    const { provider } = fakeProvider(
+      {
+        summary: "",
+        findings: [
+          { ...finding, medAId: "Warfarin", medBId: "Aspirin" },
+          { ...finding, medAId: "m1", medBId: "m2" },
+        ],
+      },
+      { lifestyle: [], conditionAlerts: [] },
+    );
+    const report = await analyzeInteractions(provider, [warfarin, aspirin], EMPTY_PROFILE, {
+      labelFetcher: async () => null,
+    });
+    expect(report.findings).toHaveLength(1);
+    expect(report.unresolvedFindings).toBe(1);
   });
 });
 
@@ -136,5 +176,30 @@ describe("isReportStale", () => {
     expect(isReportStale(base, [warfarin, aspirin])).toBe(false);
     expect(isReportStale(base, [warfarin])).toBe(true);
     expect(isReportStale(base, [warfarin, makeMed({ id: "x" })])).toBe(true);
+  });
+
+  it("detects an edited medication or a changed profile", () => {
+    const base = {
+      medIds: ["w", "a"],
+      inputKey: reportInputKey([warfarin, aspirin], EMPTY_PROFILE),
+    } as Parameters<typeof isReportStale>[0];
+    expect(isReportStale(base, [aspirin, warfarin], EMPTY_PROFILE)).toBe(false);
+    const edited = { ...aspirin, name: "Ibuprofen", ingredients: ["ibuprofen"] };
+    expect(isReportStale(base, [warfarin, edited], EMPTY_PROFILE)).toBe(true);
+    expect(isReportStale(base, [warfarin, { ...aspirin, strength: "325 mg" }], EMPTY_PROFILE)).toBe(
+      true,
+    );
+    expect(
+      isReportStale(base, [warfarin, aspirin], { ...EMPTY_PROFILE, pregnancy: "pregnant" }),
+    ).toBe(true);
+    // Dose times do not change the interaction analysis.
+    expect(isReportStale(base, [warfarin, { ...aspirin, times: ["22:00"] }], EMPTY_PROFILE)).toBe(
+      false,
+    );
+  });
+
+  it("falls back to id comparison for reports without a fingerprint", () => {
+    const legacy = { medIds: ["w", "a"], inputKey: "" } as Parameters<typeof isReportStale>[0];
+    expect(isReportStale(legacy, [warfarin, aspirin], EMPTY_PROFILE)).toBe(false);
   });
 });

@@ -50,6 +50,24 @@ describe("quoteAppearsIn", () => {
     ).toBe(false);
     expect(quoteAppearsIn("risk", "risk")).toBe(false);
   });
+  it("rejects a quote whose opening is real but whose remainder is invented", () => {
+    const label =
+      "Concomitant use of drugs that increase bleeding risk, such as antiplatelet agents, requires monitoring.";
+    expect(
+      quoteAppearsIn(
+        "Concomitant use of drugs that increase bleeding risk is absolutely safe at any dose",
+        label,
+      ),
+    ).toBe(false);
+  });
+  it("accepts elided quotes only when every segment appears in order", () => {
+    const label =
+      "Concomitant use of drugs that increase bleeding risk, such as antiplatelet agents, requires monitoring.";
+    expect(quoteAppearsIn("Concomitant use of drugs … requires monitoring", label)).toBe(true);
+    expect(quoteAppearsIn("Concomitant use of drugs... requires monitoring", label)).toBe(true);
+    expect(quoteAppearsIn("requires monitoring … Concomitant use of drugs", label)).toBe(false);
+    expect(quoteAppearsIn("Concomitant use of drugs … is never needed", label)).toBe(false);
+  });
 });
 
 describe("resolveFindings", () => {

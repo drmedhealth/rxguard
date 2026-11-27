@@ -33,6 +33,14 @@ describe("domain schemas", () => {
     expect(InteractionReportSchema.safeParse(DEMO_REPORT).success).toBe(true);
   });
 
+  it("loads reports saved before labelErrors / inputKey existed", () => {
+    const { labelErrors: _l, inputKey: _k, unresolvedFindings: _u, ...legacy } = DEMO_REPORT;
+    const parsed = InteractionReportSchema.parse(legacy);
+    expect(parsed.labelErrors).toEqual([]);
+    expect(parsed.inputKey).toBe("");
+    expect(parsed.unresolvedFindings).toBe(0);
+  });
+
   it("rejects malformed LLM output", () => {
     expect(
       InteractionLLMOutputSchema.safeParse({

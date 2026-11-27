@@ -64,9 +64,14 @@ export function CostTips() {
         setText(acc);
       }
     } catch (e) {
-      if (!(isAIError(e) && e.kind === "aborted")) setError(describeError(e));
+      if (abortRef.current !== controller) return; // superseded by a newer run
+      if (!(isAIError(e) && e.kind === "aborted")) {
+        // Partial text from a refused, truncated or failed stream is not trustworthy.
+        setText("");
+        setError(describeError(e));
+      }
     } finally {
-      setStreaming(false);
+      if (abortRef.current === controller) setStreaming(false);
     }
   };
 

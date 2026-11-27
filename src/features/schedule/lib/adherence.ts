@@ -1,6 +1,6 @@
 import type { AdherenceRecord, Medication } from "@/domain/schemas";
 import { addDays, clockToMinutes, toISODate } from "@/lib/utils";
-import { buildDailyTimeline } from "./schedule";
+import { buildDailyTimeline, isBeforeAdded } from "./schedule";
 
 export interface DayAdherence {
   date: string;
@@ -23,7 +23,7 @@ export interface AdherenceSummary {
 
 /**
  * Pure: adherence over the `windowDays` days ending at `today` (inclusive).
- * A medication only counts from the day it was added. Today counts only the
+ * A medication only counts from the moment it was added. Today counts only the
  * doses whose scheduled time has already passed.
  */
 export function computeAdherence(
@@ -41,7 +41,10 @@ export function computeAdherence(
     const date = toISODate(addDays(today, -offset));
     const active = meds.filter((m) => toISODate(new Date(m.addedAt)) <= date);
     const slots = buildDailyTimeline(active, date).filter(
-      (slot) => date !== todayISO || clockToMinutes(slot.time) <= nowMinutes,
+      (slot) =>
+        (date !== todayISO || clockToMinutes(slot.time) <= nowMinutes) &&
+        // Doses scheduled before the medication was added only count if recorded.
+        (byId.has(slot.id) || !isBeforeAdded(slot.med, date, slot.time)),
     );
     let taken = 0;
     let skipped = 0;

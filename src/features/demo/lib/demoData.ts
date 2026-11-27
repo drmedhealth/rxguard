@@ -86,6 +86,10 @@ export const DEMO_REPORT: InteractionReport = {
   isDemo: true,
   medIds: [W, A, O, S],
   pairsChecked: 6,
+  labelErrors: [],
+  unresolvedFindings: 0,
+  // Filled in when the demo is loaded (see loadDemo), from the demo list and profile.
+  inputKey: "",
   summary:
     "The main concern is bleeding: warfarin with daily aspirin substantially raises bleeding risk and needs a clinician's explicit plan and INR monitoring. Omeprazole and atorvastatin each have smaller, monitorable effects on warfarin. None of these combinations is unusual, but all should be known to your prescriber and pharmacist.",
   findings: [

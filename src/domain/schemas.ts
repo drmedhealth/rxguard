@@ -203,6 +203,15 @@ export const InteractionReportSchema = z.object({
   lifestyle: z.array(LifestyleNoteSchema),
   conditionAlerts: z.array(ConditionAlertSchema),
   sources: z.array(LabelSourceSchema),
+  /** Med ids whose openFDA label lookup failed (network/HTTP error, not "no label"). */
+  labelErrors: z.array(z.string()).default([]),
+  /** Model findings discarded because they named unknown medications or pairs. */
+  unresolvedFindings: z.number().int().default(0),
+  /**
+   * Fingerprint of the medications (names, strengths, ingredients) and profile
+   * the report was computed from. Empty for reports saved by older versions.
+   */
+  inputKey: z.string().default(""),
   summary: z.string(),
 });
 export type InteractionReport = z.infer<typeof InteractionReportSchema>;

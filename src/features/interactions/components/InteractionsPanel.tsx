@@ -48,12 +48,24 @@ export function InteractionsPanel() {
   const run = () => void runAnalysis().then(notifyRunResult);
   const running = status === "running";
   const demo = isDemoActive(meds.map((m) => m.id));
-  const stale = report ? isReportStale(report, meds) : false;
+  const stale = report ? isReportStale(report, meds, profile) : false;
   // Only render findings for medications that still exist.
   const findings = report
     ? report.findings.filter((f) => medsById.has(f.medAId) && medsById.has(f.medBId))
     : [];
   const overall = maxSeverity(findings.map((f) => f.severity));
+  const majorCount = findings.filter((f) => f.severity === "major").length;
+  // Medications analysed without FDA label grounding (lookup failed or no label exists).
+  const labelFailed = report ? report.labelErrors.filter((id) => medsById.has(id)) : [];
+  const withSource = new Set(report?.sources.map((s) => s.medId));
+  const unlabeled = report
+    ? report.medIds.filter(
+        (id) => medsById.has(id) && !withSource.has(id) && !labelFailed.includes(id),
+      )
+    : [];
+  const incomplete =
+    labelFailed.length + unlabeled.length > 0 || (report?.unresolvedFindings ?? 0) > 0;
+  const namesOf = (ids: string[]) => ids.map((id) => medsById.get(id)?.name ?? id).join(", ");
 
   if (!hydrated) return <SkeletonList rows={4} label="Loading interaction checker" />;
 
@@ -110,8 +122,30 @@ export function InteractionsPanel() {
             </Alert>
           ) : null}
           {stale && !running ? (
-            <Alert tone="warning" title="Your list changed since the last check">
-              Re-run the check to include every current medication.
+            <Alert tone="warning" title="Your medications or profile changed since the last check">
+              These results may be out of date. Re-run the check to cover your current list.
+            </Alert>
+          ) : null}
+          {report && !report.isDemo && labelFailed.length > 0 ? (
+            <Alert tone="warning" title="Some FDA labels could not be retrieved">
+              openFDA could not be reached for {namesOf(labelFailed)}. Results for{" "}
+              {labelFailed.length === 1 ? "it" : "them"} rely on the AI model&apos;s general
+              knowledge only and are less reliable. Re-run the check later.
+            </Alert>
+          ) : null}
+          {report && !report.isDemo && unlabeled.length > 0 ? (
+            <Alert tone="warning" title="No FDA label found for some medications">
+              {namesOf(unlabeled)}: no matching label in openFDA, so results rely on the AI
+              model&apos;s general knowledge only. Ask your pharmacist to review{" "}
+              {unlabeled.length === 1 ? "it" : "them"}.
+            </Alert>
+          ) : null}
+          {report && report.unresolvedFindings > 0 ? (
+            <Alert tone="warning" title="Part of the AI answer could not be used">
+              {report.unresolvedFindings} finding{report.unresolvedFindings === 1 ? "" : "s"} from
+              the model referred to medications that are not on your list and{" "}
+              {report.unresolvedFindings === 1 ? "was" : "were"} hidden. Re-run the check, or try a
+              different model.
             </Alert>
           ) : null}
           {report?.isDemo ? (
@@ -127,6 +161,17 @@ export function InteractionsPanel() {
 
       {report ? (
         <>
+          {majorCount > 0 ? (
+            <Alert
+              tone="error"
+              title={`${majorCount} major interaction${majorCount === 1 ? "" : "s"} flagged`}
+            >
+              Contact your pharmacist or doctor soon to discuss{" "}
+              {majorCount === 1 ? "this combination" : "these combinations"}. Do not stop or change
+              any medicine on your own. If you have symptoms such as unusual bleeding, severe
+              dizziness or fainting, seek urgent care.
+            </Alert>
+          ) : null}
           <Card className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-3xl">
@@ -138,7 +183,7 @@ export function InteractionsPanel() {
                 <p
                   className={`text-lg font-semibold ${overall ? OVERALL_TONE[overall] : "text-minor"}`}
                 >
-                  {overall ? SEVERITY_LABEL[overall] : "None found"}
+                  {overall ? SEVERITY_LABEL[overall] : "None identified"}
                 </p>
                 {overall ? (
                   <p className="text-muted max-w-56 text-xs">{SEVERITY_DESCRIPTION[overall]}</p>
@@ -158,8 +203,12 @@ export function InteractionsPanel() {
             {findings.length === 0 ? (
               <EmptyState
                 icon="check"
-                title="No clinically relevant interactions found"
-                description="That is reassuring but not a guarantee. Keep your pharmacist informed about everything you take."
+                title="No interactions identified by this check"
+                description={
+                  incomplete
+                    ? "Parts of this check were incomplete (see the warnings above), so this result is not reliable. Ask your pharmacist to review your full list."
+                    : "This is not a guarantee that the combination is safe. AI checks can miss interactions; keep your pharmacist informed about everything you take."
+                }
               />
             ) : (
               findings.map((finding) => (

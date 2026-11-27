@@ -9,9 +9,10 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
 };
 
 export const SEVERITY_DESCRIPTION: Record<Severity, string> = {
-  major: "Avoid the combination or use only with close medical supervision.",
-  moderate: "May need monitoring, a dose change or spacing doses apart.",
-  minor: "Usually low clinical significance; be aware of it.",
+  major:
+    "Potentially serious. Discuss with your pharmacist or doctor soon; do not stop any medicine on your own.",
+  moderate: "May need monitoring, a dose change or spacing doses apart. Ask your pharmacist.",
+  minor: "Usually low clinical significance. Mention it at your next pharmacy visit.",
 };
 
 /** Theme-aware CSS variable for each severity (defined in globals.css). */

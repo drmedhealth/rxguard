@@ -4,7 +4,6 @@ import type { Severity } from "@/domain/schemas";
 import { type SceneSettings } from "@/lib/three/useSceneSettings";
 import { Html, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { type RefObject, useMemo, useState } from "react";
 import { Quaternion, Vector3 } from "three";
 import type { GraphEdge, GraphNode } from "../lib/graphLayout";
@@ -226,16 +225,6 @@ export default function InteractionGraphScene({
         minPolarAngle={Math.PI / 3}
         maxPolarAngle={(Math.PI * 2) / 3}
       />
-      {high ? (
-        <EffectComposer multisampling={0}>
-          <Bloom
-            intensity={palette.bloom}
-            luminanceThreshold={0.4}
-            luminanceSmoothing={0.3}
-            mipmapBlur
-          />
-        </EffectComposer>
-      ) : null}
     </Canvas>
   );
 }

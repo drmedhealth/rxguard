@@ -71,4 +71,17 @@ describe("computeAdherence", () => {
     expect(summary.days.map((d) => d.scheduled)).toEqual([0, 0, 2]);
     expect(summary.days[0]?.rate).toBeNull();
   });
+
+  it("does not count doses that were due before the medication was added that day", () => {
+    // Added at 15:00 on the 7th: the 08:00 dose that day was never possible.
+    const newMed = { ...med, addedAt: new Date(2026, 2, 7, 15, 0).toISOString() };
+    const summary = computeAdherence([newMed], [record("2026-03-07", "20:00")], today, 1);
+    expect(summary.days[0]).toMatchObject({ scheduled: 1, taken: 1, rate: 1 });
+  });
+
+  it("still counts an early dose that was recorded anyway", () => {
+    const newMed = { ...med, addedAt: new Date(2026, 2, 7, 15, 0).toISOString() };
+    const records = [record("2026-03-07", "08:00"), record("2026-03-07", "20:00")];
+    expect(computeAdherence([newMed], records, today, 1).days[0]?.scheduled).toBe(2);
+  });
 });

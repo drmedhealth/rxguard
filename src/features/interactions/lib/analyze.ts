@@ -26,7 +26,7 @@ import {
 import { type DrugLabel, fetchLabel } from "./openfda";
 import { generatePairs } from "./pairs";
 import { contextMessages, interactionMessages } from "./prompts";
-import { type RefIndex, resolveFindings, resolveMedRefs } from "./verify";
+import { countUnresolvedFindings, type RefIndex, resolveFindings, resolveMedRefs } from "./verify";
 
 export type AnalysisStage = "labels" | "analyzing" | "done";
 
@@ -37,23 +37,61 @@ export interface AnalyzeOptions {
   labelFetcher?: (ingredient: string, signal?: AbortSignal) => Promise<DrugLabel | null>;
 }
 
+interface LabelLookup {
+  label: DrugLabel | null;
+  /** True when at least one lookup errored and none succeeded. */
+  failed: boolean;
+}
+
 /** Fetches the first available label among a medication's ingredients. */
 async function labelFor(
   med: Medication,
   fetcher: NonNullable<AnalyzeOptions["labelFetcher"]>,
   signal?: AbortSignal,
-): Promise<DrugLabel | null> {
+): Promise<LabelLookup> {
   const names = med.ingredients.length > 0 ? med.ingredients : [med.name];
+  let failed = false;
   for (const name of names) {
     try {
       const label = await fetcher(name, signal);
-      if (label) return label;
+      if (label) return { label, failed: false };
     } catch (error) {
       if (signal?.aborted) throw error;
+      failed = true;
       console.warn(`[openfda] label lookup failed for ${name}`, error);
     }
   }
-  return null;
+  return { label: null, failed };
+}
+
+/**
+ * Order-independent fingerprint of everything an analysis depends on: the
+ * medications' identity and composition, and the patient profile.
+ */
+export function reportInputKey(meds: readonly Medication[], profile: Profile): string {
+  const medParts = meds
+    .map((m) =>
+      [
+        m.id,
+        m.name.trim().toLowerCase(),
+        m.strength.trim().toLowerCase(),
+        m.rxcui ?? "",
+        [...m.ingredients]
+          .map((i) => i.trim().toLowerCase())
+          .sort()
+          .join("+"),
+      ].join("|"),
+    )
+    .sort();
+  const profilePart = JSON.stringify([
+    profile.age,
+    profile.pregnancy,
+    profile.kidney,
+    profile.liver,
+    [...profile.allergies].map((a) => a.trim().toLowerCase()).sort(),
+    [...profile.conditions].map((c) => c.trim().toLowerCase()).sort(),
+  ]);
+  return `${medParts.join(";")}#${profilePart}`;
 }
 
 export async function analyzeInteractions(
@@ -63,11 +101,11 @@ export async function analyzeInteractions(
   { signal, onStage, labelFetcher = fetchLabel }: AnalyzeOptions = {},
 ): Promise<InteractionReport> {
   onStage?.("labels");
-  const labels = await Promise.all(meds.map((med) => labelFor(med, labelFetcher, signal)));
+  const lookups = await Promise.all(meds.map((med) => labelFor(med, labelFetcher, signal)));
   const grounded: GroundedMed[] = meds.map((med, i) => ({
     med,
     ref: `m${i + 1}`,
-    label: labels[i] ?? null,
+    label: lookups[i]?.label ?? null,
   }));
 
   const interactionGrounding = new Map<string, MedGrounding>();
@@ -129,6 +167,7 @@ export async function analyzeInteractions(
       : [],
   );
 
+  const allowedPairs = new Set(pairs.map((p) => p.key));
   onStage?.("done");
   return {
     generatedAt: new Date().toISOString(),
@@ -137,20 +176,36 @@ export async function analyzeInteractions(
     isDemo: false,
     medIds: meds.map((m) => m.id),
     pairsChecked: pairs.length,
-    findings: resolveFindings(
-      interactionOut.findings,
-      interactionIndex,
-      new Set(pairs.map((p) => p.key)),
-    ),
+    findings: resolveFindings(interactionOut.findings, interactionIndex, allowedPairs),
     lifestyle: resolveMedRefs(contextOut.lifestyle, contextIndex),
     conditionAlerts: resolveMedRefs(contextOut.conditionAlerts, contextIndex),
     sources,
+    unresolvedFindings: countUnresolvedFindings(
+      interactionOut.findings,
+      interactionIndex,
+      allowedPairs,
+    ),
+    labelErrors: meds.filter((_, i) => lookups[i]?.failed).map((m) => m.id),
+    inputKey: reportInputKey(meds, profile),
     summary: interactionOut.summary,
   };
 }
 
-/** True when the report no longer matches the current medication list. */
-export function isReportStale(report: InteractionReport, meds: Medication[]): boolean {
+/**
+ * True when the report no longer matches the current medication list or
+ * profile: a medication was added, removed or edited (name, strength,
+ * ingredients), or the profile changed.
+ */
+export function isReportStale(
+  report: InteractionReport,
+  meds: Medication[],
+  profile?: Profile,
+): boolean {
   const current = new Set(meds.map((m) => m.id));
-  return report.medIds.length !== current.size || report.medIds.some((id) => !current.has(id));
+  if (report.medIds.length !== current.size || report.medIds.some((id) => !current.has(id))) {
+    return true;
+  }
+  // Older reports carry no fingerprint: fall back to the id comparison above.
+  if (!report.inputKey || !profile) return false;
+  return report.inputKey !== reportInputKey(meds, profile);
 }

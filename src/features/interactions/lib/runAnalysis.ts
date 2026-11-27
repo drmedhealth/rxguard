@@ -9,7 +9,7 @@ import { isAbortError } from "@/lib/utils";
 import { useAnalysisStore } from "@/stores/analysisStore";
 import { useMedsStore } from "@/stores/medsStore";
 import { useProfileStore } from "@/stores/profileStore";
-import { analyzeInteractions } from "./analyze";
+import { analyzeInteractions, reportInputKey } from "./analyze";
 
 let controller: AbortController | null = null;
 
@@ -30,7 +30,11 @@ export async function runAnalysis(): Promise<RunResult> {
   const provider = await getActiveProvider();
   if (!provider) {
     if (isDemoList(meds.map((m) => m.id))) {
-      analysis.setReport({ ...DEMO_REPORT, generatedAt: new Date().toISOString() });
+      analysis.setReport({
+        ...DEMO_REPORT,
+        generatedAt: new Date().toISOString(),
+        inputKey: reportInputKey(meds, useProfileStore.getState().profile),
+      });
       return "demo";
     }
     return "needs-key";

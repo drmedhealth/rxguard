@@ -33,14 +33,26 @@ function normalizeText(text: string): string {
     .trim();
 }
 
-/** True if `quote` (or a 40+ character run of it) appears in `source`. */
+/**
+ * True if every part of `quote` appears verbatim (ignoring case, punctuation
+ * and whitespace) in `source`. Quotes may elide text with "..." or "…"; each
+ * elided-around segment must then appear, in order. A matching prefix alone is
+ * not enough: the rest of the quote could be invented.
+ */
 export function quoteAppearsIn(quote: string, source: string): boolean {
-  const q = normalizeText(quote);
   const s = normalizeText(source);
-  if (q.length < 8) return false;
-  if (s.includes(q)) return true;
-  const probe = q.slice(0, Math.min(40, q.length));
-  return s.includes(probe);
+  const segments = quote
+    .split(/\.{3,}|…/)
+    .map(normalizeText)
+    .filter((segment) => segment.length > 0);
+  if (segments.length === 0 || segments.join(" ").length < 8) return false;
+  let from = 0;
+  for (const segment of segments) {
+    const at = s.indexOf(segment, from);
+    if (at < 0) return false;
+    from = at + segment.length;
+  }
+  return true;
 }
 
 export function verifyEvidence(evidence: Evidence, index: RefIndex): VerifiedEvidence | null {
@@ -80,6 +92,23 @@ export function resolveFindings(
     }
   }
   return sortBySeverity([...byPair.values()]);
+}
+
+/**
+ * Findings that `resolveFindings` has to discard because they reference an
+ * unknown medication or a pair that was not requested. A non-zero count means
+ * the model's answer was partly unusable, which must not read as "no findings".
+ */
+export function countUnresolvedFindings(
+  findings: InteractionFinding[],
+  index: RefIndex,
+  allowedPairs: Set<string>,
+): number {
+  return findings.filter((finding) => {
+    const a = index.toId.get(finding.medAId);
+    const b = index.toId.get(finding.medBId);
+    return !a || !b || a === b || !allowedPairs.has(pairKey(a, b));
+  }).length;
 }
 
 export function resolveMedRefs<T extends LifestyleNote | ConditionAlert>(

@@ -13,7 +13,7 @@ import { navigateToTab, useUIStore } from "@/stores/uiStore";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { computeAdherence } from "../lib/adherence";
-import { buildDailyTimeline, type SlotState, slotState } from "../lib/schedule";
+import { buildDailyTimeline, isBeforeAdded, type SlotState, slotState } from "../lib/schedule";
 import { useNow } from "../lib/useNow";
 
 const STATE_STYLE: Record<SlotState, { label: string; dot: string; text: string }> = {
@@ -51,8 +51,17 @@ export function SchedulePanel() {
   const now = useNow();
 
   const today = now ? toISODate(now) : null;
-  const slots = useMemo(() => (today ? buildDailyTimeline(meds, today) : []), [meds, today]);
   const recordById = useMemo(() => new Map(records.map((r) => [r.id, r])), [records]);
+  // Doses that were due before a medication was added are not shown as missed.
+  const slots = useMemo(
+    () =>
+      today
+        ? buildDailyTimeline(meds, today).filter(
+            (slot) => recordById.has(slot.id) || !isBeforeAdded(slot.med, today, slot.time),
+          )
+        : [],
+    [meds, today, recordById],
+  );
   const summary = useMemo(
     () => (now ? computeAdherence(meds, records, now, 7) : null),
     [meds, records, now],

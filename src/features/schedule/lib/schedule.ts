@@ -1,5 +1,5 @@
 import type { Frequency, Medication } from "@/domain/schemas";
-import { clockToMinutes } from "@/lib/utils";
+import { clockToMinutes, toISODate } from "@/lib/utils";
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {
   "once-daily": "Once daily",
@@ -60,6 +60,22 @@ export function buildDailyTimeline(meds: readonly Medication[], date: string): D
     );
 }
 
+/**
+ * True when a dose slot (local date + HH:MM) falls before the medication was
+ * added, so it can never have been taken in the app and must not count as missed.
+ */
+export function isBeforeAdded(
+  med: Pick<Medication, "addedAt">,
+  date: string,
+  time: string,
+): boolean {
+  const added = new Date(med.addedAt);
+  if (Number.isNaN(added.getTime())) return false;
+  const addedDate = toISODate(added);
+  if (date !== addedDate) return date < addedDate;
+  return clockToMinutes(time) < added.getHours() * 60 + added.getMinutes();
+}
+
 export type SlotState = "taken" | "skipped" | "due" | "missed" | "upcoming";
 
 /** Grace window after a scheduled time before a dose counts as missed. */
@@ -90,6 +106,12 @@ export function nextDose(slots: readonly DoseSlot[], nowMinutes: number): DoseSl
 }
 
 /**
+ * How late a reminder may still fire. Browsers throttle timers in background
+ * tabs (to once a minute or less), so a narrow window silently drops reminders.
+ */
+export const REMINDER_WINDOW_MIN = 10;
+
+/**
  * Pure: slots whose time arrived within the last `windowMin` minutes and that
  * have neither been recorded nor already notified.
  */
@@ -97,7 +119,7 @@ export function slotsDueForReminder(
   slots: readonly DoseSlot[],
   nowMinutes: number,
   isHandled: (slotId: string) => boolean,
-  windowMin = 2,
+  windowMin = REMINDER_WINDOW_MIN,
 ): DoseSlot[] {
   return slots.filter((slot) => {
     const t = clockToMinutes(slot.time);

@@ -71,7 +71,9 @@ describe("slotsDueForReminder", () => {
   it("fires within the window only once", () => {
     expect(slotsDueForReminder(slots, 8 * 60, () => false)).toHaveLength(1);
     expect(slotsDueForReminder(slots, 8 * 60 + 1, () => false)).toHaveLength(1);
-    expect(slotsDueForReminder(slots, 8 * 60 + 5, () => false)).toHaveLength(0);
+    // Still fires when a throttled background tab only ticks a few minutes late.
+    expect(slotsDueForReminder(slots, 8 * 60 + 5, () => false)).toHaveLength(1);
+    expect(slotsDueForReminder(slots, 8 * 60 + 10, () => false)).toHaveLength(0);
     expect(slotsDueForReminder(slots, 7 * 60 + 59, () => false)).toHaveLength(0);
     expect(slotsDueForReminder(slots, 8 * 60, () => true)).toHaveLength(0);
   });
