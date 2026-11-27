@@ -40,7 +40,8 @@ export const metadata: Metadata = {
     url: "/",
   },
   twitter: { card: "summary_large_image", title: "RxGuard", description },
-  robots: { index: true, follow: true },
+  // No site-wide robots tag: pages are indexable by default and the 404 page
+  // sets its own noindex, so the two never conflict.
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,7 @@
 # Render Blueprint: deploys RxGuard as a static site.
-# RxGuard is a single-route static export (`next build` -> ./out). The export
-# emits index.html and 404.html, so no SPA rewrite rule is required.
+# RxGuard is a static export (`next build` -> ./out) with a few routes
+# (/, /privacy, /terms, /support) plus 404.html, so no SPA rewrite rule is
+# required. Production domain: https://rxguard.app (see README "Custom domain").
 services:
   - type: web
     name: rxguard
@@ -8,12 +9,17 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: ./out
     pullRequestPreviewsEnabled: true
+    # Custom domains (DNS at Hostinger). Render redirects www to the apex.
+    domains:
+      - rxguard.app
+      - www.rxguard.app
     envVars:
       - key: NODE_VERSION
         value: "24"
-      # Optional: set to your public URL for sitemap/robots/Open Graph.
+      # Canonical origin for metadata, sitemap and robots (also the code default).
+      # Forks should change this to their own URL.
       - key: NEXT_PUBLIC_SITE_URL
-        sync: false
+        value: https://rxguard.app
     headers:
       - path: /*
         name: X-Frame-Options
@@ -52,6 +58,10 @@ services:
       - path: /_next/static/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      # The service worker must always be revalidated so new builds roll out.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
       # Generated metadata images are exported without a file extension.
       - path: /opengraph-image
         name: Content-Type

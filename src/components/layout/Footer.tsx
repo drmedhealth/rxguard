@@ -1,4 +1,8 @@
+import { NEW_ISSUE_URL, REPO_URL } from "@/lib/site";
+import Link from "next/link";
 import { DISCLAIMER_TEXT } from "./Disclaimer";
+
+const link = "text-accent underline underline-offset-2";
 
 export function Footer() {
   return (
@@ -7,13 +11,54 @@ export function Footer() {
         <div>
           <p className="text-fg font-semibold">RxGuard</p>
           <p className="mt-2">Open-source, local-first medication safety. MIT licensed.</p>
+          <ul className="mt-3 flex flex-col gap-1.5">
+            <li>
+              <a className={link} href={REPO_URL} target="_blank" rel="noreferrer">
+                Source code on GitHub
+              </a>
+            </li>
+            <li>
+              <a className={link} href={REPO_URL} target="_blank" rel="noreferrer">
+                <span aria-hidden="true">⭐ </span>Star on GitHub
+              </a>
+            </li>
+            <li>
+              <a className={link} href={NEW_ISSUE_URL} target="_blank" rel="noreferrer">
+                Report an issue
+              </a>
+            </li>
+          </ul>
+          <nav aria-label="Legal and support" className="mt-3">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+              <li>
+                <Link className={link} href="/privacy">
+                  Privacy
+                </Link>
+              </li>
+              <li>
+                <Link className={link} href="/terms">
+                  Terms
+                </Link>
+              </li>
+              <li>
+                <Link className={link} href="/terms#accessibility">
+                  Accessibility
+                </Link>
+              </li>
+              <li>
+                <Link className={link} href="/support">
+                  Support
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </div>
         <div>
           <p className="text-fg font-semibold">Data sources</p>
           <p className="mt-2">
             Drug names from{" "}
             <a
-              className="text-accent underline underline-offset-2"
+              className={link}
               href="https://lhncbc.nlm.nih.gov/RxNav/"
               target="_blank"
               rel="noreferrer"
@@ -21,12 +66,7 @@ export function Footer() {
               NLM RxNav / RxNorm
             </a>
             . Label text from{" "}
-            <a
-              className="text-accent underline underline-offset-2"
-              href="https://open.fda.gov/"
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className={link} href="https://open.fda.gov/" target="_blank" rel="noreferrer">
               openFDA
             </a>
             . This product uses publicly available data from the U.S. National Library of Medicine

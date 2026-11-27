@@ -4,6 +4,9 @@ import { Header } from "@/components/layout/Header";
 import { Highlights } from "@/components/layout/Highlights";
 import { Workspace } from "@/components/layout/Workspace";
 import { Hero } from "@/features/hero/components/Hero";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function HomePage() {
   return (
