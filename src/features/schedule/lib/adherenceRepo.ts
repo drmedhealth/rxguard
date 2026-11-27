@@ -11,21 +11,28 @@ export async function loadAdherence(): Promise<AdherenceRecord[]> {
   });
 }
 
+export function buildRecord(
+  date: string,
+  medId: string,
+  time: string,
+  status: DoseStatus,
+  recordedAt = new Date().toISOString(),
+): AdherenceRecord {
+  return { id: doseId(date, medId, time), date, medId, time, status, recordedAt };
+}
+
+export async function putRecord(record: AdherenceRecord): Promise<void> {
+  await idbSet("adherence", record.id, record);
+}
+
 export async function recordDose(
   date: string,
   medId: string,
   time: string,
   status: DoseStatus,
 ): Promise<AdherenceRecord> {
-  const record: AdherenceRecord = {
-    id: doseId(date, medId, time),
-    date,
-    medId,
-    time,
-    status,
-    recordedAt: new Date().toISOString(),
-  };
-  await idbSet("adherence", record.id, record);
+  const record = buildRecord(date, medId, time, status);
+  await putRecord(record);
   return record;
 }
 

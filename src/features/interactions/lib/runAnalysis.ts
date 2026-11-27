@@ -2,24 +2,29 @@
  * App-level action that runs an interaction check against the stores. Only one
  * analysis runs at a time; starting a new one cancels the previous request.
  */
-import { DEMO_REPORT } from "@/features/demo/lib/demoData";
+import { DEMO_REPORT, demoInputKey } from "@/features/demo/lib/demoData";
 import { getActiveProvider } from "@/features/settings/lib/activeProvider";
 import { describeError, isAIError } from "@/lib/ai/errors";
 import { isAbortError } from "@/lib/utils";
 import { useAnalysisStore } from "@/stores/analysisStore";
+import { isDemoSandbox } from "@/stores/demoStore";
 import { useMedsStore } from "@/stores/medsStore";
 import { useProfileStore } from "@/stores/profileStore";
+import type { Medication, Profile } from "@/domain/schemas";
 import { analyzeInteractions, reportInputKey } from "./analyze";
 
 let controller: AbortController | null = null;
 
-export type RunResult = "ok" | "demo" | "needs-key" | "cancelled" | "error" | "too-few";
+export type RunResult =
+  "ok" | "demo" | "demo-edited" | "needs-key" | "cancelled" | "error" | "too-few";
 
-/** True when the list is exactly the demo list, so pre-computed results apply. */
-function isDemoList(ids: string[]): boolean {
-  return (
-    ids.length === DEMO_REPORT.medIds.length && DEMO_REPORT.medIds.every((id) => ids.includes(id))
-  );
+/**
+ * True only when the demo sandbox is active and the list and profile are
+ * exactly the untouched sample, so the pre-computed results apply. Matching by
+ * id alone is not enough: an edited demo medication keeps its id.
+ */
+export function isUneditedDemo(meds: readonly Medication[], profile: Profile): boolean {
+  return isDemoSandbox() && reportInputKey(meds, profile) === demoInputKey();
 }
 
 export async function runAnalysis(): Promise<RunResult> {
@@ -27,17 +32,18 @@ export async function runAnalysis(): Promise<RunResult> {
   const analysis = useAnalysisStore.getState();
   if (meds.length === 0) return "too-few";
 
+  const profile = useProfileStore.getState().profile;
   const provider = await getActiveProvider();
   if (!provider) {
-    if (isDemoList(meds.map((m) => m.id))) {
+    if (isUneditedDemo(meds, profile)) {
       analysis.setReport({
         ...DEMO_REPORT,
         generatedAt: new Date().toISOString(),
-        inputKey: reportInputKey(meds, useProfileStore.getState().profile),
+        inputKey: demoInputKey(),
       });
       return "demo";
     }
-    return "needs-key";
+    return isDemoSandbox() ? "demo-edited" : "needs-key";
   }
 
   controller?.abort();
@@ -45,9 +51,14 @@ export async function runAnalysis(): Promise<RunResult> {
   controller = current;
   analysis.setRunning();
   try {
-    const report = await analyzeInteractions(provider, meds, useProfileStore.getState().profile, {
+    const report = await analyzeInteractions(provider, meds, profile, {
       signal: current.signal,
-      onStage: (stage) => useAnalysisStore.getState().setStage(stage),
+      onStage: (stage) => {
+        if (controller === current) useAnalysisStore.getState().setStage(stage);
+      },
+      onProgress: (done, total) => {
+        if (controller === current) useAnalysisStore.getState().setProgress(done, total);
+      },
     });
     if (controller === current) useAnalysisStore.getState().setReport(report);
     return "ok";
@@ -60,7 +71,7 @@ export async function runAnalysis(): Promise<RunResult> {
       if (controller === current) useAnalysisStore.getState().setIdle();
       return "cancelled";
     }
-    useAnalysisStore.getState().setError(describeError(error));
+    if (controller === current) useAnalysisStore.getState().setError(describeError(error));
     return "error";
   } finally {
     if (controller === current) controller = null;

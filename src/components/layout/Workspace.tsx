@@ -10,7 +10,8 @@ import { ProfilePanel } from "@/features/profile/components/ProfilePanel";
 import { SchedulePanel } from "@/features/schedule/components/SchedulePanel";
 import { CostTips } from "@/features/tips/components/CostTips";
 import { WalletCard } from "@/features/wallet-card/components/WalletCard";
-import { useAnalysisStore } from "@/stores/analysisStore";
+import { DemoBanner } from "@/features/demo/components/DemoBanner";
+import { useCurrentReport } from "@/features/interactions/lib/useCurrentReport";
 import { useMedsStore } from "@/stores/medsStore";
 import { TAB_LABEL, TABS, type TabId, useUIStore } from "@/stores/uiStore";
 import { AnimatePresence, motion } from "framer-motion";
@@ -35,8 +36,10 @@ export function Workspace() {
   const setTab = useUIStore((s) => s.setTab);
   const hydrated = useUIStore((s) => s.hydrated);
   const count = useMedsStore((s) => s.meds.length);
-  const findings = useAnalysisStore((s) => s.report?.findings);
-  const worst = maxSeverity((findings ?? []).map((f) => f.severity));
+  // Only current, matched findings count; stale results are never badged.
+  const { findings, duplicates } = useCurrentReport();
+  const severities = [...findings, ...duplicates].map((f) => f.severity);
+  const worst = maxSeverity(severities);
 
   const items: TabItem<TabId>[] = TABS.map((id) => ({
     id,
@@ -46,7 +49,7 @@ export function Workspace() {
         <Badge className="py-0">{count}</Badge>
       ) : hydrated && id === "interactions" && worst ? (
         <Badge tone={tab === id ? "neutral" : worst} className="py-0">
-          {findings?.length}
+          {severities.length}
         </Badge>
       ) : undefined,
   }));
@@ -57,6 +60,7 @@ export function Workspace() {
       aria-label="RxGuard workspace"
       className="mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6"
     >
+      <DemoBanner />
       <div className="print:hidden">
         <Tabs
           items={items}

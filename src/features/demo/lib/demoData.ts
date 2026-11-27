@@ -3,7 +3,13 @@
  * can be explored without an API key. Quotes are taken from current FDA labels
  * (openFDA) and are marked verified accordingly.
  */
-import type { InteractionReport, Medication, Profile } from "@/domain/schemas";
+import {
+  type InteractionReport,
+  type Medication,
+  NO_PRN_LIMITS,
+  type Profile,
+} from "@/domain/schemas";
+import { reportInputKey } from "@/features/interactions/lib/analyze";
 import { pairKey } from "@/features/interactions/lib/pairs";
 
 export const DEMO_ADDED_AT = "2026-01-01T08:00:00.000Z";
@@ -21,6 +27,8 @@ export const DEMO_MEDS: Medication[] = [
     instructions: "Same time each evening. Keep vitamin K intake consistent.",
     source: "demo",
     addedAt: DEMO_ADDED_AT,
+    prn: NO_PRN_LIMITS,
+    supply: null,
   },
   {
     id: "demo_aspirin",
@@ -34,6 +42,8 @@ export const DEMO_MEDS: Medication[] = [
     instructions: "Take with food.",
     source: "demo",
     addedAt: DEMO_ADDED_AT,
+    prn: NO_PRN_LIMITS,
+    supply: null,
   },
   {
     id: "demo_omeprazole",
@@ -47,6 +57,8 @@ export const DEMO_MEDS: Medication[] = [
     instructions: "30 minutes before breakfast.",
     source: "demo",
     addedAt: DEMO_ADDED_AT,
+    prn: NO_PRN_LIMITS,
+    supply: null,
   },
   {
     id: "demo_atorvastatin",
@@ -60,17 +72,26 @@ export const DEMO_MEDS: Medication[] = [
     instructions: "",
     source: "demo",
     addedAt: DEMO_ADDED_AT,
+    prn: NO_PRN_LIMITS,
+    supply: null,
   },
 ];
 
 export const DEMO_PROFILE: Profile = {
   age: 72,
+  sex: "not-specified",
+  weightKg: null,
   pregnancy: "not-applicable",
   kidney: "mild",
   liver: "normal",
   allergies: ["penicillin"],
   conditions: ["atrial fibrillation", "high cholesterol"],
 };
+
+/** Fingerprint of the untouched demo list and profile. */
+export function demoInputKey(): string {
+  return reportInputKey(DEMO_MEDS, DEMO_PROFILE);
+}
 
 const [W, A, O, S] = [
   "demo_warfarin",
@@ -87,8 +108,9 @@ export const DEMO_REPORT: InteractionReport = {
   medIds: [W, A, O, S],
   pairsChecked: 6,
   labelErrors: [],
+  labelGaps: [],
   unresolvedFindings: 0,
-  // Filled in when the demo is loaded (see loadDemo), from the demo list and profile.
+  // Filled in when the demo is loaded (see sandbox.ts), from the demo list and profile.
   inputKey: "",
   summary:
     "The main concern is bleeding: warfarin with daily aspirin substantially raises bleeding risk and needs a clinician's explicit plan and INR monitoring. Omeprazole and atorvastatin each have smaller, monitorable effects on warfarin. None of these combinations is unusual, but all should be known to your prescriber and pharmacist.",

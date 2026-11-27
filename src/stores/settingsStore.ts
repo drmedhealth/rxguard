@@ -68,14 +68,19 @@ export const useSettingsStore = create<SettingsState>()(
       setStoredKeys: (storedKeys) => set({ storedKeys }),
     }),
     {
-      ...persistOptions<SettingsState, PersistedSettings>("settings", 1, (s) => ({
-        provider: s.provider,
-        models: s.models,
-        ollamaBaseUrl: s.ollamaBaseUrl,
-        effort: s.effort,
-        quality: s.quality,
-        remindersEnabled: s.remindersEnabled,
-      })),
+      ...persistOptions<SettingsState, PersistedSettings>(
+        "settings",
+        1,
+        (s) => ({
+          provider: s.provider,
+          models: s.models,
+          ollamaBaseUrl: s.ollamaBaseUrl,
+          effort: s.effort,
+          quality: s.quality,
+          remindersEnabled: s.remindersEnabled,
+        }),
+        { sandboxed: false },
+      ),
       merge: (persisted, current) => {
         const parsed = PersistedSettingsSchema.safeParse(persisted ?? {});
         if (!parsed.success) return current;

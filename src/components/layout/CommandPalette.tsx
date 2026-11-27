@@ -1,7 +1,8 @@
 "use client";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { loadDemo } from "@/features/demo/lib/loadDemo";
+import { exitDemo, startDemo } from "@/features/demo/lib/sandbox";
+import { useDemoStore } from "@/stores/demoStore";
 import { runAnalysis } from "@/features/interactions/lib/runAnalysis";
 import { notifyRunResult } from "@/features/interactions/lib/notify";
 import { Command } from "cmdk";
@@ -25,6 +26,7 @@ export function CommandPalette() {
   const setOpen = useUIStore((s) => s.setPaletteOpen);
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen);
   const { setTheme } = useTheme();
+  const demoActive = useDemoStore((s) => s.active);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -72,19 +74,21 @@ export function CommandPalette() {
         void runAnalysis().then(notifyRunResult);
       },
     },
-    {
-      id: "demo",
-      label: "Load demo medication list",
-      icon: "sparkles",
-      group: "Actions",
-      run: () => {
-        loadDemo();
-        navigateToTab("interactions");
-        toast.success("Demo list loaded", {
-          description: "Warfarin, aspirin, omeprazole and atorvastatin.",
-        });
-      },
-    },
+    demoActive
+      ? {
+          id: "demo",
+          label: "Exit demo mode",
+          icon: "x",
+          group: "Actions",
+          run: () => void exitDemo().then(() => toast.success("Demo closed")),
+        }
+      : {
+          id: "demo",
+          label: "Try the demo (sandbox, your data is untouched)",
+          icon: "sparkles",
+          group: "Actions",
+          run: startDemo,
+        },
     {
       id: "print",
       label: "Print wallet card",

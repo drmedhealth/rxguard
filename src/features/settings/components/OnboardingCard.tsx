@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { loadDemo } from "@/features/demo/lib/loadDemo";
+import { startDemo } from "@/features/demo/lib/sandbox";
 import { useUIStore } from "@/stores/uiStore";
 
 /** Friendly prompt shown when no AI provider is configured. */
@@ -28,8 +28,8 @@ export function OnboardingCard({ showDemo = true }: { showDemo?: boolean }) {
             Add a key
           </Button>
           {showDemo ? (
-            <Button icon="play" onClick={loadDemo}>
-              Use demo
+            <Button icon="play" onClick={startDemo}>
+              Try the demo
             </Button>
           ) : null}
         </div>

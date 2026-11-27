@@ -3,19 +3,18 @@
 import { Button } from "@/components/ui/Button";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Icon } from "@/components/ui/Icon";
-import { loadDemo } from "@/features/demo/lib/loadDemo";
+import { startDemo } from "@/features/demo/lib/sandbox";
 import { useSceneSettings } from "@/lib/three/useSceneSettings";
 import { navigateToTab } from "@/stores/uiStore";
 import { motion, useInView } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useRef } from "react";
-import { toast } from "sonner";
 
 const PillScene = dynamic(() => import("./PillScene"), { ssr: false, loading: () => null });
 
 const POINTS = [
   { icon: "network", text: "Checks every pair against FDA label text" },
-  { icon: "lock", text: "Keys and data never leave your browser" },
+  { icon: "lock", text: "No RxGuard server. Data goes only to the services you choose." },
   { icon: "clock", text: "Dose timeline, reminders and history" },
 ] as const;
 
@@ -24,12 +23,6 @@ export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   // Stop the render loop while the hero is scrolled away (saves GPU and battery).
   const inView = useInView(sectionRef, { margin: "120px 0px" });
-
-  const onDemo = () => {
-    loadDemo();
-    navigateToTab("interactions");
-    toast.success("Demo list loaded", { description: "Explore sample results, no key needed." });
-  };
 
   return (
     <section
@@ -73,7 +66,7 @@ export function Hero() {
             <Button variant="primary" size="lg" icon="plus" onClick={() => navigateToTab("meds")}>
               Add medications
             </Button>
-            <Button size="lg" icon="play" onClick={onDemo}>
+            <Button size="lg" icon="play" onClick={startDemo}>
               Try the demo
             </Button>
           </div>
