@@ -39,6 +39,9 @@ export function Footer() {
           <p className="text-fg font-semibold">Important</p>
           <p className="mt-2">{DISCLAIMER_TEXT}</p>
         </div>
+        <p className="border-line text-muted border-t pt-6 text-center md:col-span-3">
+          Developed by <span className="text-fg font-semibold">Dr. Nilesh Panchal</span>
+        </p>
       </div>
     </footer>
   );
