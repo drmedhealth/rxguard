@@ -5,15 +5,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Alert, SkeletonList } from "@/components/ui/Feedback";
-import { DEMO_TIPS } from "@/features/demo/lib/demoData";
-import { isDemoActive } from "@/features/demo/lib/loadDemo";
 import { OnboardingCard } from "@/features/settings/components/OnboardingCard";
-import { getActiveProvider } from "@/features/settings/lib/activeProvider";
-import { describeError, isAIError } from "@/lib/ai/errors";
 import { useMedsStore } from "@/stores/medsStore";
 import { isProviderReady, useSettingsStore } from "@/stores/settingsStore";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { costTipsMessages, parseTips, splitBold } from "../lib/tips";
+import { useDemoStore } from "@/stores/demoStore";
+import { Fragment, useEffect } from "react";
+import { parseTips, splitBold } from "../lib/tips";
+import { tipsKey, useTipsStore } from "../lib/tipsStore";
 
 function RichText({ text }: { text: string }) {
   return (
@@ -35,47 +33,17 @@ function RichText({ text }: { text: string }) {
 export function CostTips() {
   const meds = useMedsStore((s) => s.meds);
   const ready = useSettingsStore(isProviderReady);
-  const [text, setText] = useState("");
-  const [streaming, setStreaming] = useState(false);
-  const [error, setError] = useState<{ title: string; hint?: string } | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const demo = isDemoActive(meds.map((m) => m.id));
+  const demo = useDemoStore((s) => s.active);
+  const { text, key, streaming, error, generate, stop, invalidate } = useTipsStore();
+  const currentKey = tipsKey(meds);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Tips for a different list are dropped as soon as the list changes.
+  useEffect(() => invalidate(currentKey), [currentKey, invalidate]);
+  const valid = key === currentKey;
+  const shown = valid ? text : "";
+  const run = () => void generate(meds);
 
-  const generate = async () => {
-    setError(null);
-    const provider = await getActiveProvider();
-    if (!provider) {
-      if (demo) setText(DEMO_TIPS);
-      return;
-    }
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setText("");
-    setStreaming(true);
-    try {
-      let acc = "";
-      for await (const chunk of provider.streamText(costTipsMessages(meds), [], {
-        signal: controller.signal,
-      })) {
-        acc += chunk;
-        setText(acc);
-      }
-    } catch (e) {
-      if (abortRef.current !== controller) return; // superseded by a newer run
-      if (!(isAIError(e) && e.kind === "aborted")) {
-        // Partial text from a refused, truncated or failed stream is not trustworthy.
-        setText("");
-        setError(describeError(e));
-      }
-    } finally {
-      if (abortRef.current === controller) setStreaming(false);
-    }
-  };
-
-  const blocks = parseTips(text);
+  const blocks = parseTips(shown);
 
   return (
     <Card className="p-5 print:hidden">
@@ -87,12 +55,7 @@ export function CostTips() {
           <>
             <Badge tone="moderate">General information</Badge>
             {streaming ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="stop"
-                onClick={() => abortRef.current?.abort()}
-              >
+              <Button size="sm" variant="ghost" icon="stop" onClick={stop}>
                 Stop
               </Button>
             ) : (
@@ -100,10 +63,10 @@ export function CostTips() {
                 size="sm"
                 variant="primary"
                 icon="sparkles"
-                onClick={() => void generate()}
+                onClick={run}
                 disabled={meds.length === 0 || (!ready && !demo)}
               >
-                {text ? "Regenerate" : "Get tips"}
+                {shown ? "Regenerate" : "Get tips"}
               </Button>
             )}
           </>
@@ -112,11 +75,11 @@ export function CostTips() {
       <div className="mt-4 flex flex-col gap-3" aria-live="polite" aria-busy={streaming}>
         {!ready && !demo ? <OnboardingCard /> : null}
         {error ? (
-          <Alert tone="error" title={error.title} onRetry={() => void generate()}>
+          <Alert tone="error" title={error.title} onRetry={run}>
             {error.hint}
           </Alert>
         ) : null}
-        {streaming && !text ? <SkeletonList rows={2} label="Generating tips" /> : null}
+        {streaming && !shown ? <SkeletonList rows={2} label="Generating tips" /> : null}
         {blocks.length ? (
           <div className="text-muted flex flex-col gap-1.5 text-sm">
             {blocks.map((block, i) =>
