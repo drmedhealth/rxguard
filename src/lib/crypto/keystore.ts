@@ -35,7 +35,10 @@ function fromBase64(value: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-async function getDeviceKey(): Promise<CryptoKey> {
+let creatingDeviceKey: Promise<CryptoKey> | null = null;
+
+async function createDeviceKey(): Promise<CryptoKey> {
+  // Re-check inside the serialised section: another caller may have just stored one.
   const existing = await idbGet<CryptoKey>("keys", DEVICE_KEY_ID);
   if (existing) return existing;
   const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
@@ -44,6 +47,20 @@ async function getDeviceKey(): Promise<CryptoKey> {
   ]);
   await idbSet("keys", DEVICE_KEY_ID, key);
   return key;
+}
+
+/**
+ * Key creation is serialised so concurrent first-time callers share one key.
+ * Without this, two parallel saves could each generate a key and the second
+ * would overwrite the first, leaving the first envelope undecryptable.
+ */
+async function getDeviceKey(): Promise<CryptoKey> {
+  const existing = await idbGet<CryptoKey>("keys", DEVICE_KEY_ID);
+  if (existing) return existing;
+  creatingDeviceKey ??= createDeviceKey().finally(() => {
+    creatingDeviceKey = null;
+  });
+  return creatingDeviceKey;
 }
 
 export async function encryptSecret(plaintext: string): Promise<Envelope> {
@@ -84,12 +101,12 @@ function writeVault(vault: Vault): void {
 
 export async function saveApiKey(provider: ProviderId, apiKey: string): Promise<void> {
   const trimmed = apiKey.trim();
+  // Encrypt first, then read-modify-write synchronously so concurrent saves for
+  // different providers cannot overwrite each other's envelopes.
+  const envelope = trimmed ? await encryptSecret(trimmed) : null;
   const vault = readVault();
-  if (!trimmed) {
-    delete vault[provider];
-  } else {
-    vault[provider] = await encryptSecret(trimmed);
-  }
+  if (envelope) vault[provider] = envelope;
+  else delete vault[provider];
   writeVault(vault);
 }
 

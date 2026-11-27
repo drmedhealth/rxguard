@@ -10,7 +10,7 @@ services:
     pullRequestPreviewsEnabled: true
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "24"
       # Optional: set to your public URL for sitemap/robots/Open Graph.
       - key: NEXT_PUBLIC_SITE_URL
         sync: false

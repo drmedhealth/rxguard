@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { describeError, errorFromStatus, extractErrorMessage, networkError } from "./errors";
+import {
+  describeError,
+  errorFromStatus,
+  extractErrorMessage,
+  networkError,
+  redactSecrets,
+} from "./errors";
 
 describe("errorFromStatus", () => {
   it.each([
@@ -47,5 +53,32 @@ describe("helpers", () => {
   it("describes unknown errors", () => {
     expect(describeError(new Error("x")).title).toBe("x");
     expect(describeError(42).title).toBe("Something went wrong.");
+  });
+});
+
+describe("redactSecrets", () => {
+  it("masks API keys and bearer tokens echoed back by providers", () => {
+    const out = redactSecrets(
+      "Incorrect API key provided: sk-proj-abcDEF123456. Header Bearer eyJhbGciOi.xyz123 and AIzaSyA1234567890abcdefghijk, url ?key=secret123&x=1",
+    );
+    expect(out).not.toMatch(/sk-proj-abc|eyJhbGciOi|AIzaSyA123|secret123/);
+    expect(out).toContain("[redacted key]");
+    expect(out).toContain("x=1");
+  });
+
+  it("is applied to provider error bodies shown in the UI", () => {
+    const err = errorFromStatus(
+      "openrouter",
+      400,
+      JSON.stringify({ error: { message: "bad key sk-or-v1-0123456789abcdef" } }),
+    );
+    expect(err.message).not.toContain("sk-or-v1-0123456789abcdef");
+  });
+
+  it("treats Gemini's 400 'API key not valid' as an auth error", () => {
+    const body = JSON.stringify({
+      error: { code: 400, message: "API key not valid. Please pass a valid API key." },
+    });
+    expect(errorFromStatus("gemini", 400, body).kind).toBe("auth");
   });
 });

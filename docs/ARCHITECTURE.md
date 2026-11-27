@@ -180,4 +180,4 @@ All adapters throw `AIError` with a `kind` and a user-facing hint:
 | Components  | React Testing Library                                       | Severity badges, empty states and key UI states                                                                                                            |
 | Smoke       | Playwright (optional in CI)                                 | Home loads, demo mode works, the Settings drawer opens                                                                                                     |
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the build on Node 20. A separate e2e job runs with `continue-on-error`.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the build on Node 24 (Node 20 is end-of-life). A separate e2e job runs with `continue-on-error`.

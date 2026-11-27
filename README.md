@@ -148,7 +148,7 @@ Responses are cached in IndexedDB (RxNav for 30 days, openFDA for 7 days) to red
 
 ## Quick start
 
-Requirements: Node.js 20.19 or newer and npm.
+Requirements: Node.js 22.12 or newer (24 LTS recommended) and npm.
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/rxguard.git

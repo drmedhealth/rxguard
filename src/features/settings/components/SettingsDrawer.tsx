@@ -89,7 +89,14 @@ export function SettingsDrawer() {
   return (
     <Drawer
       open={open}
-      onClose={() => setOpen(false)}
+      onClose={() => {
+        // Don't keep an unsaved key in memory (or on screen) once the drawer closes.
+        abortRef.current?.abort();
+        setKeyDraft("");
+        setShowKey(false);
+        setTesting(false);
+        setOpen(false);
+      }}
       title="AI settings"
       description="Bring your own key. Requests go straight from this browser to the provider."
       footer={

@@ -1,4 +1,4 @@
-import { idbDelete } from "@/lib/storage/idb";
+import { idbDelete, idbGet } from "@/lib/storage/idb";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearAllKeys,
@@ -50,6 +50,25 @@ describe("keystore", () => {
     await clearAllKeys();
     expect(localStorage.getItem(KEYS_STORAGE_KEY)).toBeNull();
     await expect(loadApiKey("anthropic")).resolves.toBeNull();
+  });
+
+  it("keeps every key when several are saved concurrently on first use", async () => {
+    await Promise.all([
+      saveApiKey("anthropic", "sk-ant-1"),
+      saveApiKey("openai", "sk-oai-2"),
+      saveApiKey("gemini", "AIza-3"),
+    ]);
+    expect(listStoredProviders().sort()).toEqual(["anthropic", "gemini", "openai"]);
+    await expect(loadApiKey("anthropic")).resolves.toBe("sk-ant-1");
+    await expect(loadApiKey("openai")).resolves.toBe("sk-oai-2");
+    await expect(loadApiKey("gemini")).resolves.toBe("AIza-3");
+  });
+
+  it("uses a non-extractable AES-GCM device key", async () => {
+    await saveApiKey("anthropic", "sk-ant-x");
+    const key = await idbGet<CryptoKey>("keys", "device-key-v1");
+    expect(key?.extractable).toBe(false);
+    expect(key?.algorithm).toMatchObject({ name: "AES-GCM", length: 256 });
   });
 
   it("ignores corrupted vault data", async () => {

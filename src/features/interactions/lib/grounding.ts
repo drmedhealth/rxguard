@@ -142,7 +142,13 @@ export function buildMedGrounding(
   for (const section of sections) {
     const body = item.label.sections[section];
     if (!body) continue;
-    const excerpt = relevantExcerpt(body, terms, maxCharsPerSection);
+    // Tag-like text is removed so label content cannot close or forge section tags
+    // (plain comparisons such as "CrCl < 30 mL/min" are kept).
+    const excerpt = relevantExcerpt(
+      body.replace(/<\/?[A-Za-z_][\w-]*\s*>/g, " "),
+      terms,
+      maxCharsPerSection,
+    );
     if (!excerpt) continue;
     excerpts[section] = excerpt;
     parts.push(`<${section}>\n${excerpt}\n</${section}>`);

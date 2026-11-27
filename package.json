@@ -21,7 +21,6 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@react-three/postprocessing": "^3.2.2",
     "cmdk": "^1.1.1",
     "framer-motion": "^14.14.0",
     "next": "16.4.6",
@@ -45,7 +44,7 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/coverage-v8": "^3.2.7",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.9",
@@ -58,11 +57,11 @@
     "serve": "^14.2.8",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   },
   "description": "RxGuard: a local-first, BYOK AI medication manager and drug interaction checker.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.12.0"
   }
 }

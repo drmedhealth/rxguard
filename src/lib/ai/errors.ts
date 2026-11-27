@@ -38,8 +38,23 @@ export function isAIError(error: unknown): error is AIError {
   return error instanceof AIError;
 }
 
+/**
+ * Masks anything that looks like an API key or bearer token. Provider error
+ * bodies are shown in the UI, and some echo (part of) the credential back.
+ */
+export function redactSecrets(text: string): string {
+  return text
+    .replace(/\b(sk-[A-Za-z0-9_-]{6,}|AIza[0-9A-Za-z_-]{20,})/g, "[redacted key]")
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, "$1[redacted]")
+    .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi, "$1[redacted]");
+}
+
 /** Pulls a human-readable message out of a provider's JSON error body. */
 export function extractErrorMessage(body: string): string {
+  return redactSecrets(extractRawErrorMessage(body));
+}
+
+function extractRawErrorMessage(body: string): string {
   try {
     const parsed: unknown = JSON.parse(body);
     if (parsed && typeof parsed === "object") {
@@ -62,7 +77,10 @@ export function extractErrorMessage(body: string): string {
 export function errorFromStatus(provider: ProviderId, status: number, body = ""): AIError {
   const label = PROVIDER_LABEL[provider];
   const detail = extractErrorMessage(body);
-  if (status === 401 || status === 403) {
+  // Gemini answers 400 INVALID_ARGUMENT ("API key not valid") for a bad key.
+  const badKey =
+    status === 400 && /api[ _-]?key/i.test(detail) && /invalid|not valid/i.test(detail);
+  if (status === 401 || status === 403 || badKey) {
     return new AIError(
       "auth",
       provider,
@@ -154,6 +172,6 @@ export function truncatedError(provider: ProviderId): AIError {
 /** A single user-facing line for toasts and inline alerts. */
 export function describeError(error: unknown): { title: string; hint?: string } {
   if (isAIError(error)) return { title: error.message, hint: error.hint };
-  if (error instanceof Error) return { title: error.message };
+  if (error instanceof Error) return { title: redactSecrets(error.message) };
   return { title: "Something went wrong." };
 }

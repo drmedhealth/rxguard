@@ -9,8 +9,10 @@
  * - server-side fallbacks are enabled (`fallbacks: "default"`)
  * - `stop_reason` is checked (refusal / max_tokens) before content is read
  * - responses are streamed so long outputs never hit HTTP timeouts
+ *
+ * The SDK is loaded on first use so it stays out of the initial page bundle.
  */
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type {
   BetaContentBlockParam,
   BetaMessage,
@@ -68,12 +70,31 @@ export function toAnthropicMessages(
   return { system: system || undefined, messages: out };
 }
 
-function mapError(error: unknown): unknown {
+type SDK = typeof Anthropic;
+
+let sdkPromise: Promise<SDK> | null = null;
+
+function loadSDK(): Promise<SDK> {
+  sdkPromise ??= import("@anthropic-ai/sdk").then(
+    (mod) => mod.default,
+    (error: unknown) => {
+      sdkPromise = null;
+      throw error;
+    },
+  );
+  return sdkPromise;
+}
+
+function mapError(Anthropic: SDK | null, error: unknown): unknown {
   if (error instanceof AIError) return error;
+  // The SDK chunk itself failed to download.
+  if (!Anthropic) return networkError("anthropic");
   if (error instanceof Anthropic.APIUserAbortError) return abortedError("anthropic");
   if (error instanceof Anthropic.APIConnectionError) return networkError("anthropic");
   if (error instanceof Anthropic.APIError && typeof error.status === "number") {
-    return errorFromStatus("anthropic", error.status, error.message);
+    // Prefer the parsed JSON body; `message` is "<status> <raw body>".
+    const body = error.error === undefined ? error.message : JSON.stringify(error.error);
+    return errorFromStatus("anthropic", error.status, body);
   }
   return error;
 }
@@ -91,18 +112,24 @@ export function readText(message: BetaMessage): string {
 }
 
 export function createAnthropicAdapter(config: ProviderConfig): ProviderAdapter {
-  const client = new Anthropic({
-    apiKey: config.apiKey,
-    dangerouslyAllowBrowser: true,
-    maxRetries: 2,
-  });
+  let clientPromise: Promise<{ SDK: SDK; client: Anthropic }> | null = null;
+  const getClient = () => {
+    clientPromise ??= loadSDK().then((SDK) => ({
+      SDK,
+      client: new SDK({ apiKey: config.apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 }),
+    }));
+    return clientPromise;
+  };
   const effort = config.effort ?? "medium";
 
   return {
     async completeJSON(jsonSchema: JSONSchema, messages, images, options: CallOptions) {
       const { system, messages: turns } = toAnthropicMessages(messages, images);
+      let SDK: SDK | null = null;
       try {
-        const stream = client.beta.messages.stream(
+        const loaded = await getClient();
+        SDK = loaded.SDK;
+        const stream = loaded.client.beta.messages.stream(
           {
             model: config.model,
             max_tokens: options.maxTokens ?? DEFAULT_JSON_MAX_TOKENS,
@@ -116,14 +143,18 @@ export function createAnthropicAdapter(config: ProviderConfig): ProviderAdapter 
         );
         return readText(await stream.finalMessage());
       } catch (error) {
-        throw mapError(error);
+        if (options.signal?.aborted) throw abortedError("anthropic");
+        throw mapError(SDK, error);
       }
     },
 
     async *streamText(messages, images, options: CallOptions) {
       const { system, messages: turns } = toAnthropicMessages(messages, images);
+      let SDK: SDK | null = null;
       try {
-        const stream = client.beta.messages.stream(
+        const loaded = await getClient();
+        SDK = loaded.SDK;
+        const stream = loaded.client.beta.messages.stream(
           {
             model: config.model,
             max_tokens: options.maxTokens ?? DEFAULT_TEXT_MAX_TOKENS,
@@ -145,8 +176,10 @@ export function createAnthropicAdapter(config: ProviderConfig): ProviderAdapter 
         if (final.stop_reason === "refusal") {
           throw refusalError("anthropic", final.stop_details?.explanation);
         }
+        if (final.stop_reason === "max_tokens") throw truncatedError("anthropic");
       } catch (error) {
-        throw mapError(error);
+        if (options.signal?.aborted) throw abortedError("anthropic");
+        throw mapError(SDK, error);
       }
     },
   };
