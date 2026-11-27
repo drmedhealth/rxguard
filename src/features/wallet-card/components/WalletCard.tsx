@@ -3,14 +3,30 @@
 import { DISCLAIMER_TEXT } from "@/components/layout/Disclaimer";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { EmptyState, SkeletonList } from "@/components/ui/Feedback";
+import { Alert, EmptyState, SkeletonList } from "@/components/ui/Feedback";
+import { Field, Input } from "@/components/ui/Field";
+import type { WalletInfo } from "@/domain/schemas";
+import { useCurrentReport } from "@/features/interactions/lib/useCurrentReport";
 import { SEVERITY_LABEL } from "@/features/interactions/lib/severity";
+import { ORGAN_SHORT_LABEL, PREGNANCY_LABEL, SEX_LABEL } from "@/features/profile/lib/labels";
 import { FREQUENCY_LABEL } from "@/features/schedule/lib/schedule";
 import { formatClock } from "@/lib/utils";
-import { useAnalysisStore } from "@/stores/analysisStore";
 import { useMedsStore } from "@/stores/medsStore";
 import { useProfileStore } from "@/stores/profileStore";
 import { navigateToTab, useUIStore } from "@/stores/uiStore";
+import { useWalletStore } from "@/stores/walletStore";
+import { useState } from "react";
+
+const DETAIL_FIELDS: Array<{ key: keyof WalletInfo; label: string; placeholder: string }> = [
+  { key: "name", label: "Name", placeholder: "Your name" },
+  {
+    key: "emergencyContact",
+    label: "Emergency contact",
+    placeholder: "Name and phone number",
+  },
+  { key: "prescriber", label: "Prescriber", placeholder: "Doctor and phone number" },
+  { key: "pharmacy", label: "Pharmacy", placeholder: "Pharmacy and phone number" },
+];
 
 /**
  * Printable medication list for doctor visits. Printing hides everything
@@ -20,12 +36,16 @@ import { navigateToTab, useUIStore } from "@/stores/uiStore";
 export function WalletCard() {
   const hydrated = useUIStore((s) => s.hydrated);
   const meds = useMedsStore((s) => s.meds);
+  const updatedAt = useMedsStore((s) => s.updatedAt);
   const profile = useProfileStore((s) => s.profile);
-  const report = useAnalysisStore((s) => s.report);
+  const info = useWalletStore((s) => s.info);
+  const setInfo = useWalletStore((s) => s.setInfo);
+  const [editing, setEditing] = useState(false);
+  // Only findings from a current (not stale) check are printed.
+  const { report, stale, findings, duplicates } = useCurrentReport();
   const medName = (id: string) => meds.find((m) => m.id === id)?.name ?? "";
-  const majors = (report?.findings ?? []).filter(
-    (f) => f.severity !== "minor" && medName(f.medAId) && medName(f.medBId),
-  );
+  const toDiscuss = findings.filter((f) => f.severity !== "minor");
+  const details = DETAIL_FIELDS.filter((f) => info[f.key].trim());
 
   if (!hydrated) return <SkeletonList rows={3} label="Loading wallet card" />;
 
@@ -37,12 +57,51 @@ export function WalletCard() {
         description="A one-page list to bring to appointments or keep in your wallet."
         actions={
           meds.length ? (
-            <Button variant="primary" size="sm" icon="printer" onClick={() => window.print()}>
-              Print / Save as PDF
-            </Button>
+            <>
+              <Button
+                size="sm"
+                icon="edit"
+                aria-expanded={editing}
+                onClick={() => setEditing((v) => !v)}
+              >
+                {editing ? "Done" : "Card details"}
+              </Button>
+              <Button variant="primary" size="sm" icon="printer" onClick={() => window.print()}>
+                Print / Save as PDF
+              </Button>
+            </>
           ) : null
         }
       />
+      {editing ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 print:hidden">
+          {DETAIL_FIELDS.map((field) => (
+            <Field key={field.key} label={field.label} hint="Optional · printed only">
+              {(p) => (
+                <Input
+                  {...p}
+                  value={info[field.key]}
+                  maxLength={field.key === "name" ? 120 : 200}
+                  placeholder={field.placeholder}
+                  onChange={(e) => setInfo({ [field.key]: e.target.value })}
+                />
+              )}
+            </Field>
+          ))}
+          <p className="text-muted text-xs sm:col-span-2">
+            These details stay in this browser and are only printed on the card. They are never sent
+            to an AI model.
+          </p>
+        </div>
+      ) : null}
+      {report && stale && meds.length > 0 ? (
+        <div className="mt-4 print:hidden">
+          <Alert tone="warning" title="Interaction check is out of date">
+            Your list changed since the last check, so its findings are left off the card. Re-run
+            the check before printing to include them.
+          </Alert>
+        </div>
+      ) : null}
       {meds.length === 0 ? (
         <div className="mt-4">
           <EmptyState
@@ -61,15 +120,37 @@ export function WalletCard() {
           className="border-line-strong mt-5 rounded-2xl border bg-white p-5 text-black print:rounded-none print:border-black"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/20 pb-3">
-            <p className="text-lg font-bold">My medications</p>
+            <p className="text-lg font-bold">
+              {info.name.trim() ? `${info.name.trim()}: medications` : "My medications"}
+            </p>
             <p className="text-xs text-black/70">
-              Updated {new Date().toLocaleDateString()} · RxGuard
+              {updatedAt
+                ? `List updated ${new Date(updatedAt).toLocaleDateString()}`
+                : "List date unknown"}{" "}
+              · RxGuard
             </p>
           </div>
+          {details.length ? (
+            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+              {details.map((field) => (
+                <div key={field.key}>
+                  <dt className="font-semibold">{field.label}</dt>
+                  <dd>{info[field.key]}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
             <div>
               <dt className="font-semibold">Age</dt>
-              <dd>{profile.age ?? "—"}</dd>
+              <dd>{profile.age ?? "Not given"}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Sex / weight</dt>
+              <dd>
+                {profile.sex === "not-specified" ? "Not given" : SEX_LABEL[profile.sex]} /{" "}
+                {profile.weightKg === null ? "Not given" : `${profile.weightKg} kg`}
+              </dd>
             </div>
             <div>
               <dt className="font-semibold">Allergies</dt>
@@ -80,11 +161,19 @@ export function WalletCard() {
               <dd>{profile.conditions.join(", ") || "None listed"}</dd>
             </div>
             <div>
-              <dt className="font-semibold">Kidney / liver</dt>
-              <dd>
-                {profile.kidney} / {profile.liver}
-              </dd>
+              <dt className="font-semibold">Kidney function</dt>
+              <dd>{ORGAN_SHORT_LABEL[profile.kidney]}</dd>
             </div>
+            <div>
+              <dt className="font-semibold">Liver function</dt>
+              <dd>{ORGAN_SHORT_LABEL[profile.liver]}</dd>
+            </div>
+            {profile.pregnancy !== "not-applicable" ? (
+              <div>
+                <dt className="font-semibold">Pregnancy</dt>
+                <dd>{PREGNANCY_LABEL[profile.pregnancy]}</dd>
+              </div>
+            ) : null}
           </dl>
           <table className="mt-4 w-full border-collapse text-left text-sm">
             <caption className="sr-only">Medication list</caption>
@@ -127,17 +216,27 @@ export function WalletCard() {
               ))}
             </tbody>
           </table>
-          {majors.length ? (
+          {duplicates.length || toDiscuss.length ? (
             <div className="mt-4">
-              <p className="text-xs font-semibold">Interactions to discuss</p>
+              <p className="text-xs font-semibold">To discuss with your pharmacist or doctor</p>
               <ul className="mt-1 list-disc pl-5 text-xs">
-                {majors.map((f) => (
+                {duplicates.map((d) => (
+                  <li key={d.key}>
+                    {SEVERITY_LABEL[d.severity]}: {d.title}
+                  </li>
+                ))}
+                {toDiscuss.map((f) => (
                   <li key={f.pairKey}>
-                    {SEVERITY_LABEL[f.severity]}: {medName(f.medAId)} + {medName(f.medBId)}:{" "}
-                    {f.title}
+                    {SEVERITY_LABEL[f.severity]} interaction: {medName(f.medAId)} +{" "}
+                    {medName(f.medBId)}: {f.title}
                   </li>
                 ))}
               </ul>
+              {report && !stale ? (
+                <p className="mt-1 text-[0.7rem] text-black/70">
+                  Interaction check run {new Date(report.generatedAt).toLocaleDateString()}.
+                </p>
+              ) : null}
             </div>
           ) : null}
           <p className="mt-4 border-t border-black/20 pt-2 text-[0.7rem] text-black/70">

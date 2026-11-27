@@ -6,6 +6,7 @@ import { useMedsStore } from "@/stores/medsStore";
 import { useProfileStore } from "@/stores/profileStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
+import { useWalletStore } from "@/stores/walletStore";
 import { useEffect } from "react";
 
 /** Rehydrates persisted stores after mount so SSR output and first render match. */
@@ -16,6 +17,7 @@ export function StoreHydrator() {
       useProfileStore.persist.rehydrate(),
       useSettingsStore.persist.rehydrate(),
       useAnalysisStore.persist.rehydrate(),
+      useWalletStore.persist.rehydrate(),
     ]).finally(() => {
       useSettingsStore.getState().setStoredKeys(listStoredProviders());
       useUIStore.getState().setHydrated();
