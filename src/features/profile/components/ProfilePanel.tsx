@@ -5,30 +5,16 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { SkeletonList } from "@/components/ui/Feedback";
 import { Field, Input, Select } from "@/components/ui/Field";
-import {
-  type OrganFunction,
-  OrganFunctionSchema,
-  type PregnancyStatus,
-  PregnancyStatusSchema,
-} from "@/domain/schemas";
+import { OrganFunctionSchema, PregnancyStatusSchema } from "@/domain/schemas";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { notifyRunResult } from "@/features/interactions/lib/notify";
+import { runAnalysis } from "@/features/interactions/lib/runAnalysis";
+import { EMPTY_PROFILE, SexSchema } from "@/domain/schemas";
 import { useProfileStore } from "@/stores/profileStore";
 import { navigateToTab, useUIStore } from "@/stores/uiStore";
 import { type FormEvent, useState } from "react";
-
-const ORGAN_LABEL: Record<OrganFunction, string> = {
-  unknown: "Not sure / prefer not to say",
-  normal: "Normal",
-  mild: "Mildly reduced",
-  moderate: "Moderately reduced",
-  severe: "Severely reduced / dialysis",
-};
-
-const PREGNANCY_LABEL: Record<PregnancyStatus, string> = {
-  "not-applicable": "Not applicable",
-  pregnant: "Pregnant",
-  breastfeeding: "Breastfeeding",
-  trying: "Trying to conceive",
-};
+import { toast } from "sonner";
+import { ORGAN_LABEL, PREGNANCY_LABEL, SEX_LABEL, toKg } from "../lib/labels";
 
 function TagInput({
   label,
@@ -91,6 +77,34 @@ export function ProfilePanel() {
   const hydrated = useUIStore((s) => s.hydrated);
   const profile = useProfileStore((s) => s.profile);
   const { setProfile, reset } = useProfileStore.getState();
+  const [unit, setUnit] = useState<"kg" | "lb">("kg");
+  const [weightDraft, setWeightDraft] = useState<string | null>(null);
+  const weightShown =
+    weightDraft ??
+    (profile.weightKg === null
+      ? ""
+      : String(unit === "kg" ? profile.weightKg : Math.round(profile.weightKg / 0.45359237)));
+
+  const recheck = () => {
+    navigateToTab("interactions");
+    void runAnalysis().then(notifyRunResult);
+  };
+
+  const onReset = async () => {
+    const ok = await confirmDialog({
+      title: "Reset your health profile?",
+      description:
+        "Age, sex, weight, pregnancy, kidney and liver details, allergies and conditions will be cleared.",
+      confirmLabel: "Reset profile",
+      tone: "danger",
+    });
+    if (!ok) return;
+    const previous = profile;
+    reset();
+    toast("Profile reset", {
+      action: { label: "Undo", onClick: () => setProfile(previous) },
+    });
+  };
 
   if (!hydrated) return <SkeletonList rows={3} label="Loading profile" />;
 
@@ -101,15 +115,15 @@ export function ProfilePanel() {
         description="Optional. Used only for condition-aware checks and stored only in this browser."
         actions={
           <>
-            <Button variant="ghost" size="sm" onClick={reset}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void onReset()}
+              disabled={JSON.stringify(profile) === JSON.stringify(EMPTY_PROFILE)}
+            >
               Reset
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon="shield"
-              onClick={() => navigateToTab("interactions")}
-            >
+            <Button variant="primary" size="sm" icon="shield" onClick={recheck}>
               Re-check with profile
             </Button>
           </>
@@ -130,6 +144,56 @@ export function ProfilePanel() {
                 if (n === null || (n >= 0 && n <= 130)) setProfile({ age: n });
               }}
             />
+          )}
+        </Field>
+        <Field label="Sex" hint="Optional: some doses and label warnings differ by sex">
+          {(p) => (
+            <Select
+              {...p}
+              value={profile.sex}
+              onChange={(e) => setProfile({ sex: SexSchema.parse(e.target.value) })}
+            >
+              {SexSchema.options.map((o) => (
+                <option key={o} value={o}>
+                  {SEX_LABEL[o]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Weight" hint="Optional: used for weight-based dosing cautions">
+          {(p) => (
+            <div className="flex gap-2">
+              <Input
+                {...p}
+                type="number"
+                inputMode="decimal"
+                min={1}
+                value={weightShown}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setWeightDraft(value);
+                  if (value.trim() === "") setProfile({ weightKg: null });
+                  else {
+                    const kg = toKg(Number(value), unit);
+                    if (kg !== null) setProfile({ weightKg: kg });
+                  }
+                }}
+                onBlur={() => setWeightDraft(null)}
+              />
+              <Select
+                aria-label="Weight unit"
+                className="w-24"
+                value={unit}
+                onChange={(e) => {
+                  setWeightDraft(null);
+                  setUnit(e.target.value === "lb" ? "lb" : "kg");
+                }}
+              >
+                <option value="kg">kg</option>
+                <option value="lb">lb</option>
+              </Select>
+            </div>
           )}
         </Field>
         <Field label="Pregnancy">
