@@ -28,7 +28,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   openai: {
     id: "openai",
     label: "OpenAI",
-    defaultModel: "gpt-5-mini",
+    defaultModel: "gpt-5.5",
     requiresKey: true,
     keyPlaceholder: "sk-…",
     keyUrl: "https://platform.openai.com/api-keys",
@@ -38,7 +38,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   gemini: {
     id: "gemini",
     label: "Google Gemini",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.8-flash",
     requiresKey: true,
     keyPlaceholder: "AIza…",
     keyUrl: "https://aistudio.google.com/apikey",
@@ -48,7 +48,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   openrouter: {
     id: "openrouter",
     label: "OpenRouter",
-    defaultModel: "openai/gpt-5-mini",
+    defaultModel: "anthropic/claude-opus-5.5",
     requiresKey: true,
     keyPlaceholder: "sk-or-…",
     keyUrl: "https://openrouter.ai/keys",

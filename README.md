@@ -77,13 +77,13 @@ Keys are encrypted with **AES-GCM (256-bit)** using a non-extractable `CryptoKey
 
 ### Provider matrix
 
-| Provider                | Default model       | Vision (label scan) | Structured output method                                                                           | Key needed | CORS / notes                                          |
-| ----------------------- | ------------------- | ------------------- | -------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |
-| **Anthropic** (default) | `claude-opus-5-5`   | Yes                 | `output_config.format` JSON schema (official `@anthropic-ai/sdk`, streamed, server-side fallbacks) | Yes        | Browser access enabled via `dangerouslyAllowBrowser`. |
-| OpenAI                  | `gpt-5-mini`        | Yes                 | Chat Completions `response_format: json_schema` (strict)                                           | Yes        | Browser calls supported.                              |
-| Google Gemini           | `gemini-2.5-flash`  | Yes                 | `generateContent` with `responseMimeType: application/json` and `responseJsonSchema`               | Yes        | Browser calls supported.                              |
-| OpenRouter              | `openai/gpt-5-mini` | Depends on model    | OpenAI-compatible `json_schema`                                                                    | Yes        | Browser calls supported.                              |
-| Ollama (local)          | `llama3.2-vision`   | With a vision model | `/api/chat` with `format` JSON schema                                                              | No         | Requires `OLLAMA_ORIGINS` (see below).                |
+| Provider                | Default model               | Vision (label scan) | Structured output method                                                                           | Key needed | CORS / notes                                          |
+| ----------------------- | --------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |
+| **Anthropic** (default) | `claude-opus-5-5`           | Yes                 | `output_config.format` JSON schema (official `@anthropic-ai/sdk`, streamed, server-side fallbacks) | Yes        | Browser access enabled via `dangerouslyAllowBrowser`. |
+| OpenAI                  | `gpt-5.5`                   | Yes                 | Chat Completions `response_format: json_schema` (strict)                                           | Yes        | Browser calls supported.                              |
+| Google Gemini           | `gemini-3.8-flash`          | Yes                 | `generateContent` with `responseMimeType: application/json` and `responseJsonSchema`               | Yes        | Browser calls supported.                              |
+| OpenRouter              | `anthropic/claude-opus-5.5` | Depends on model    | OpenAI-compatible `json_schema`                                                                    | Yes        | Browser calls supported.                              |
+| Ollama (local)          | `llama3.2-vision`           | With a vision model | `/api/chat` with `format` JSON schema                                                              | No         | Requires `OLLAMA_ORIGINS` (see below).                |
 
 Every model response is validated with **zod**. If validation fails, RxGuard retries once and tells the model which fields were invalid. Provider errors are mapped to clear messages: an invalid key (401/403), rate limits (429), provider outages, refusals, truncated output, and CORS hints for Ollama.
 
