@@ -5,16 +5,19 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Alert, EmptyState, SkeletonList } from "@/components/ui/Feedback";
 import { Switch } from "@/components/ui/Switch";
-import { cn, formatClock, toISODate } from "@/lib/utils";
+import { addDays, cn, formatClock, toISODate } from "@/lib/utils";
 import { useAdherenceStore } from "@/stores/adherenceStore";
 import { useMedsStore } from "@/stores/medsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { navigateToTab, useUIStore } from "@/stores/uiStore";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { computeAdherence } from "../lib/adherence";
 import { buildDailyTimeline, isBeforeAdded, type SlotState, slotState } from "../lib/schedule";
 import { useNow } from "../lib/useNow";
+
+/** How many past days can be logged late. */
+const BACKFILL_DAYS = 7;
 
 const STATE_STYLE: Record<SlotState, { label: string; dot: string; text: string }> = {
   taken: { label: "Taken", dot: "bg-minor", text: "text-minor" },
@@ -50,17 +53,21 @@ export function SchedulePanel() {
   const setRemindersEnabled = useSettingsStore((s) => s.setRemindersEnabled);
   const now = useNow();
 
+  // 0 = today; 1..BACKFILL_DAYS = earlier days that can still be logged late.
+  const [dayOffset, setDayOffset] = useState(0);
   const today = now ? toISODate(now) : null;
+  const viewDate = now ? toISODate(addDays(now, -dayOffset)) : null;
+  const isToday = dayOffset === 0;
   const recordById = useMemo(() => new Map(records.map((r) => [r.id, r])), [records]);
   // Doses that were due before a medication was added are not shown as missed.
   const slots = useMemo(
     () =>
-      today
-        ? buildDailyTimeline(meds, today).filter(
-            (slot) => recordById.has(slot.id) || !isBeforeAdded(slot.med, today, slot.time),
+      viewDate
+        ? buildDailyTimeline(meds, viewDate).filter(
+            (slot) => recordById.has(slot.id) || !isBeforeAdded(slot.med, viewDate, slot.time),
           )
         : [],
-    [meds, today, recordById],
+    [meds, viewDate, recordById],
   );
   const summary = useMemo(
     () => (now ? computeAdherence(meds, records, now, 7) : null),
@@ -96,13 +103,49 @@ export function SchedulePanel() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <Card className="p-5">
         <CardHeader
-          title="Today"
-          description={now.toLocaleDateString(undefined, {
+          title={isToday ? "Today" : "Log a past day"}
+          description={new Date(`${viewDate}T12:00:00`).toLocaleDateString(undefined, {
             weekday: "long",
             month: "long",
             day: "numeric",
           })}
         />
+        <div
+          role="group"
+          aria-label="Choose a day to view or log"
+          className="mt-4 flex gap-1.5 overflow-x-auto pb-1"
+        >
+          {Array.from({ length: BACKFILL_DAYS + 1 }, (_, offset) => {
+            const date = addDays(now, -offset);
+            const label =
+              offset === 0
+                ? "Today"
+                : offset === 1
+                  ? "Yesterday"
+                  : date.toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+            return (
+              <button
+                key={offset}
+                type="button"
+                aria-pressed={offset === dayOffset}
+                onClick={() => setDayOffset(offset)}
+                className={cn(
+                  "shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                  offset === dayOffset
+                    ? "border-accent bg-accent text-accent-fg"
+                    : "border-line-strong text-muted hover:text-fg",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        {!isToday ? (
+          <p className="text-muted mt-3 text-xs">
+            Forgot to log something? Mark doses from the last {BACKFILL_DAYS} days here.
+          </p>
+        ) : null}
         {error ? (
           <div className="mt-4">
             <Alert tone="error" title="Dose history is unavailable">
@@ -112,13 +155,23 @@ export function SchedulePanel() {
         ) : null}
         {slots.length === 0 ? (
           <p className="text-muted mt-4 text-sm">
-            No scheduled doses today. As-needed medicines are listed separately.
+            No scheduled doses {isToday ? "today" : "on this day"}. As-needed medicines are listed
+            separately.
           </p>
         ) : (
-          <ol className="border-line relative mt-5 ml-2 border-l" aria-label="Today's doses">
+          <ol
+            className="border-line relative mt-5 ml-2 border-l"
+            aria-label={isToday ? "Today's doses" : `Doses on ${viewDate}`}
+          >
             {slots.map((slot) => {
               const record = recordById.get(slot.id);
-              const state = slotState(slot.time, nowMinutes, record?.status, true, false);
+              const state = slotState(
+                slot.time,
+                nowMinutes,
+                record?.status,
+                isToday,
+                !isToday && (viewDate ?? "") < (today ?? ""),
+              );
               const style = STATE_STYLE[state];
               return (
                 <li key={slot.id} className="relative pb-5 pl-6 last:pb-0">
