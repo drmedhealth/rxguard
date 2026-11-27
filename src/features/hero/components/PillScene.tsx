@@ -3,6 +3,7 @@
 import { type SceneSettings } from "@/lib/three/useSceneSettings";
 import { Float, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { useMemo, useRef } from "react";
 import type { Group } from "three";
 
@@ -123,8 +124,8 @@ function Pills({ settings }: { settings: SceneSettings }) {
 }
 
 /**
- * Hero scene: floating glossy procedural capsules and tablets. No bloom or other
- * glow post-processing: the design uses solid colours only (no gradients/halos).
+ * Hero scene: floating glossy procedural capsules and tablets, with a bloom glow
+ * on high quality (the UI itself stays solid-colour; glow is a 3D-only effect).
  * `active` is false while the hero is scrolled out of view, which stops rendering.
  */
 export default function PillScene({
@@ -155,6 +156,16 @@ export default function PillScene({
         color={settings.palette.accent}
       />
       <Pills settings={settings} />
+      {settings.quality === "high" ? (
+        <EffectComposer multisampling={0}>
+          <Bloom
+            intensity={settings.palette.bloom}
+            luminanceThreshold={0.55}
+            luminanceSmoothing={0.25}
+            mipmapBlur
+          />
+        </EffectComposer>
+      ) : null}
     </Canvas>
   );
 }
