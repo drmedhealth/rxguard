@@ -15,15 +15,25 @@
 
 ## Screenshots
 
-| Hero                                                | Interaction graph                                                       |
-| --------------------------------------------------- | ----------------------------------------------------------------------- |
-| ![Hero with 3D capsules](docs/screenshots/hero.png) | ![3D interaction network graph](docs/screenshots/interaction-graph.png) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
+  <img alt="RxGuard home page: the headline 'Know how your medicines interact.' beside floating 3D capsules" src="docs/screenshots/hero-light.png">
+</picture>
 
-| Schedule                                              | Wallet card                                                |
-| ----------------------------------------------------- | ---------------------------------------------------------- |
-| ![Daily dose timeline](docs/screenshots/schedule.png) | ![Printable wallet card](docs/screenshots/wallet-card.png) |
+| Interaction graph (demo)                                                                                                                        | Duplicate-therapy warning                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Demo interaction check: summary and a 3D network of four medications with edges coloured by severity](docs/screenshots/interaction-graph.png) | ![Possible duplicate therapy: two NSAID pain relievers flagged on the device, with no AI key needed](docs/screenshots/duplicate-warning.png) |
 
-_Captured from the demo mode build. Replace with fresh captures in `docs/screenshots/` as the UI evolves._
+| Schedule                                                                                                      | Wallet card                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ![Today's dose timeline with reminders, calendar export and the 7-day history](docs/screenshots/schedule.png) | ![Printable wallet card with the demo medication list and points to discuss](docs/screenshots/wallet-card.png) |
+
+| Mobile (390 px)                                                                                               | Support page                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| <img alt="RxGuard home page on a phone in the dark theme" src="docs/screenshots/mobile-dark.png" width="260"> | ![Support page with GitHub Sponsors, Ko-fi, Buy Me a Coffee and crypto QR codes](docs/screenshots/support-light.png) |
+
+_Captured from [rxguard.app](https://rxguard.app) in demo mode._
 
 ## Features
 
