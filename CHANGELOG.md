@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Units preference (Imperial / Metric) in the profile and in Settings. It defaults to Imperial for US browsers (en-US, or the US, LR or MM region) and Metric elsewhere. Weight is entered and shown in the chosen unit, including on the wallet card, and validation messages use it too. Values are always stored in kilograms with the exact conversion (1 lb = 0.45359237 kg), and switching units converts the entered value instead of clearing it.
+- The AI prompt sends weight in both units, e.g. "80 kg (176.4 lb)". Backups keep metric values plus the units preference; older backups without it still import.
+
 ## [0.2.0] — Unreleased
 
 ### Safety fixes

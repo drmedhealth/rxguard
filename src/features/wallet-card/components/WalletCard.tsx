@@ -10,9 +10,11 @@ import { useCurrentReport } from "@/features/interactions/lib/useCurrentReport";
 import { SEVERITY_LABEL } from "@/features/interactions/lib/severity";
 import { ORGAN_SHORT_LABEL, PREGNANCY_LABEL, SEX_LABEL } from "@/features/profile/lib/labels";
 import { FREQUENCY_LABEL } from "@/features/schedule/lib/schedule";
+import { formatWeight, weightUnit } from "@/lib/units";
 import { formatClock } from "@/lib/utils";
 import { useMedsStore } from "@/stores/medsStore";
 import { useProfileStore } from "@/stores/profileStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { navigateToTab, useUIStore } from "@/stores/uiStore";
 import { useWalletStore } from "@/stores/walletStore";
 import { useState } from "react";
@@ -38,6 +40,7 @@ export function WalletCard() {
   const meds = useMedsStore((s) => s.meds);
   const updatedAt = useMedsStore((s) => s.updatedAt);
   const profile = useProfileStore((s) => s.profile);
+  const units = useSettingsStore((s) => s.units);
   const info = useWalletStore((s) => s.info);
   const setInfo = useWalletStore((s) => s.setInfo);
   const [editing, setEditing] = useState(false);
@@ -149,7 +152,9 @@ export function WalletCard() {
               <dt className="font-semibold">Sex / weight</dt>
               <dd>
                 {profile.sex === "not-specified" ? "Not given" : SEX_LABEL[profile.sex]} /{" "}
-                {profile.weightKg === null ? "Not given" : `${profile.weightKg} kg`}
+                {profile.weightKg === null
+                  ? "Not given"
+                  : formatWeight(profile.weightKg, weightUnit(units))}
               </dd>
             </div>
             <div>

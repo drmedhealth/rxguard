@@ -35,6 +35,8 @@ export const useProfileStore = create<ProfileState>()(
 export function hasProfileData(profile: Profile): boolean {
   return (
     profile.age !== null ||
+    profile.sex !== "not-specified" ||
+    profile.weightKg !== null ||
     profile.pregnancy !== "not-applicable" ||
     !["unknown", "normal"].includes(profile.kidney) ||
     !["unknown", "normal"].includes(profile.liver) ||

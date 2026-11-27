@@ -1,5 +1,6 @@
 import type { Profile } from "@/domain/schemas";
 import type { ChatMessage } from "@/lib/ai";
+import { formatWeightBoth } from "@/lib/units";
 
 const SAFETY_RULES = `You are a careful clinical pharmacology assistant inside RxGuard, a medication safety app.
 Your output informs, but never replaces, a pharmacist or doctor.
@@ -37,7 +38,7 @@ function describeProfile(profile: Profile): string {
   const lines = [
     `Age: ${profile.age ?? "not given"}`,
     `Sex: ${profile.sex === "not-specified" ? "not given" : profile.sex}`,
-    `Weight: ${profile.weightKg === null ? "not given" : `${profile.weightKg} kg`}`,
+    `Weight: ${profile.weightKg === null ? "not given" : formatWeightBoth(profile.weightKg)}`,
     `Pregnancy: ${profile.pregnancy}`,
     `Kidney function: ${profile.kidney}`,
     `Liver function: ${profile.liver}`,

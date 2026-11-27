@@ -120,6 +120,10 @@ export const PregnancyStatusSchema = z.enum([
 ]);
 export type PregnancyStatus = z.infer<typeof PregnancyStatusSchema>;
 
+/** Display and entry units for body measurements. Values are always stored in metric. */
+export const UnitSystemSchema = z.enum(["imperial", "metric"]);
+export type UnitSystem = z.infer<typeof UnitSystemSchema>;
+
 export const SexSchema = z.enum(["not-specified", "female", "male", "intersex"]);
 export type Sex = z.infer<typeof SexSchema>;
 

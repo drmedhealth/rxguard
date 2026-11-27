@@ -37,6 +37,7 @@ export async function collectBackupData(): Promise<BackupData> {
       effort: settings.effort,
       quality: settings.quality,
       remindersEnabled: settings.remindersEnabled,
+      units: settings.units,
     },
   };
 }
@@ -67,6 +68,8 @@ export async function applyBackupData(incoming: BackupData, mode: ImportMode): P
     if (s.effort) settings.setEffort(s.effort);
     if (s.quality) settings.setQuality(s.quality);
     if (s.remindersEnabled !== undefined) settings.setRemindersEnabled(s.remindersEnabled);
+    // Older backups have no units preference: keep the current one.
+    if (s.units) settings.setUnits(s.units);
   }
   // A previous report does not describe the imported list.
   useAnalysisStore.getState().clear();

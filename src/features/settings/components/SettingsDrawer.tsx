@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Feedback";
 import { Field, Input } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
-import type { Effort, ProviderId, Quality } from "@/domain/schemas";
+import type { Effort, ProviderId, Quality, UnitSystem } from "@/domain/schemas";
 import { PROVIDER_ORDER, PROVIDERS } from "@/lib/ai/providers";
 import { clearAllKeys, listStoredProviders, saveApiKey } from "@/lib/crypto/keystore";
 import { cn } from "@/lib/utils";
@@ -107,7 +107,7 @@ export function SettingsDrawer() {
         setOpen(false);
       }}
       title="Settings"
-      description="Bring your own AI key, choose 3D quality, and manage your data."
+      description="Bring your own AI key, choose 3D quality and units, and manage your data."
       footer={
         <p className="text-muted flex items-start gap-2 text-xs">
           <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
@@ -311,6 +311,23 @@ export function SettingsDrawer() {
           />
           <p className="text-muted text-xs">
             Auto lowers quality when the frame rate drops. Reduced-motion settings pause animation.
+          </p>
+        </div>
+
+        <div className="border-line flex flex-col gap-2 border-t pt-6">
+          <span className="text-fg text-sm font-medium">Units</span>
+          <Segmented<UnitSystem>
+            label="Measurement units"
+            value={settings.units}
+            onChange={settings.setUnits}
+            options={[
+              { value: "imperial", label: "Imperial (lb)" },
+              { value: "metric", label: "Metric (kg)" },
+            ]}
+          />
+          <p className="text-muted text-xs">
+            How body weight is entered and shown, including on the wallet card. It is always saved
+            in metric, so switching never changes your data.
           </p>
         </div>
 

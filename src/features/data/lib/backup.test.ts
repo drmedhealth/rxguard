@@ -60,6 +60,52 @@ describe("backup format", () => {
     if (!newer.ok) expect(newer.error).toMatch(/newer version/);
   });
 
+  it("keeps weight in metric with the units preference", () => {
+    const weightKg = 176 * 0.45359237;
+    const text = JSON.stringify(
+      buildBackup(
+        data({
+          profile: { ...EMPTY_PROFILE, weightKg },
+          settings: { provider: "openai", units: "imperial" },
+        }),
+      ),
+    );
+    const parsed = parseBackup(text);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.backup.data.profile.weightKg).toBe(weightKg);
+      expect(parsed.backup.data.settings.units).toBe("imperial");
+    }
+  });
+
+  it("imports older backups that have no units preference or weight", () => {
+    const old = {
+      app: "rxguard",
+      version: 1,
+      exportedAt: "2026-11-01",
+      data: {
+        meds: [makeMed()],
+        profile: {
+          age: 60,
+          pregnancy: "not-applicable",
+          kidney: "unknown",
+          liver: "unknown",
+          allergies: [],
+          conditions: [],
+        },
+        settings: { provider: "anthropic", effort: "high" },
+      },
+    };
+    const parsed = parseBackup(JSON.stringify(old));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.backup.data.settings.units).toBeUndefined();
+      expect(parsed.backup.data.profile).toMatchObject({ age: 60, weightKg: null });
+    }
+    const bad = { ...old, data: { ...old.data, settings: { units: "stone" } } };
+    expect(parseBackup(JSON.stringify(bad))).toMatchObject({ ok: false });
+  });
+
   it("summarizes a backup for the preview", () => {
     const summary = summarizeBackup(buildBackup(data({ profile: { ...EMPTY_PROFILE, age: 50 } })));
     expect(summary).toMatchObject({ meds: 1, hasProfile: true, hasWallet: false });

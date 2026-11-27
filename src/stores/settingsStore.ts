@@ -6,8 +6,11 @@ import {
   ProviderIdSchema,
   type Quality,
   QualitySchema,
+  type UnitSystem,
+  UnitSystemSchema,
 } from "@/domain/schemas";
 import { PROVIDERS } from "@/lib/ai/providers";
+import { browserLocales, defaultUnitSystem } from "@/lib/units";
 import { z } from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -25,7 +28,29 @@ const PersistedSettingsSchema = z.object({
   quality: QualitySchema.catch("auto"),
   remindersEnabled: z.boolean().catch(false),
   onboardingDismissed: z.boolean().catch(false),
+  /** Absent in settings saved before units existed; filled from the locale. */
+  units: UnitSystemSchema.optional().catch(undefined),
 });
+
+/**
+ * Pure: settings as saved in localStorage (any older shape) merged into the
+ * current state. A missing units preference defaults from the browser locale.
+ */
+export function mergePersistedSettings<T extends { models: Record<ProviderId, string> }>(
+  persisted: unknown,
+  current: T,
+  locales: readonly string[] | undefined,
+): T & { units: UnitSystem } {
+  const parsed = PersistedSettingsSchema.safeParse(persisted ?? {});
+  const units = (parsed.success ? parsed.data.units : undefined) ?? defaultUnitSystem(locales);
+  if (!parsed.success) return { ...current, units };
+  return {
+    ...current,
+    ...parsed.data,
+    units,
+    models: { ...defaultModels, ...parsed.data.models },
+  };
+}
 
 interface SettingsState {
   provider: ProviderId;
@@ -36,6 +61,8 @@ interface SettingsState {
   remindersEnabled: boolean;
   /** The first-run guide was closed. */
   onboardingDismissed: boolean;
+  /** Body-measurement units for entry and display (values are stored in metric). */
+  units: UnitSystem;
   /** Providers with an encrypted key on this device (not persisted; read from the keystore). */
   storedKeys: ProviderId[];
   setProvider: (provider: ProviderId) => void;
@@ -45,6 +72,7 @@ interface SettingsState {
   setQuality: (quality: Quality) => void;
   setRemindersEnabled: (enabled: boolean) => void;
   setOnboardingDismissed: (dismissed: boolean) => void;
+  setUnits: (units: UnitSystem) => void;
   setStoredKeys: (providers: ProviderId[]) => void;
 }
 
@@ -57,6 +85,7 @@ type PersistedSettings = Pick<
   | "quality"
   | "remindersEnabled"
   | "onboardingDismissed"
+  | "units"
 >;
 
 export const useSettingsStore = create<SettingsState>()(
@@ -69,6 +98,8 @@ export const useSettingsStore = create<SettingsState>()(
       quality: "auto",
       remindersEnabled: false,
       onboardingDismissed: false,
+      // Replaced on hydration by the saved preference or the locale default.
+      units: "metric",
       storedKeys: [],
       setProvider: (provider) => set({ provider }),
       setModel: (provider, model) => set((s) => ({ models: { ...s.models, [provider]: model } })),
@@ -77,6 +108,7 @@ export const useSettingsStore = create<SettingsState>()(
       setQuality: (quality) => set({ quality }),
       setRemindersEnabled: (remindersEnabled) => set({ remindersEnabled }),
       setOnboardingDismissed: (onboardingDismissed) => set({ onboardingDismissed }),
+      setUnits: (units) => set({ units }),
       setStoredKeys: (storedKeys) => set({ storedKeys }),
     }),
     {
@@ -91,18 +123,11 @@ export const useSettingsStore = create<SettingsState>()(
           quality: s.quality,
           remindersEnabled: s.remindersEnabled,
           onboardingDismissed: s.onboardingDismissed,
+          units: s.units,
         }),
         { sandboxed: false },
       ),
-      merge: (persisted, current) => {
-        const parsed = PersistedSettingsSchema.safeParse(persisted ?? {});
-        if (!parsed.success) return current;
-        return {
-          ...current,
-          ...parsed.data,
-          models: { ...defaultModels, ...parsed.data.models },
-        };
-      },
+      merge: (persisted, current) => mergePersistedSettings(persisted, current, browserLocales()),
     },
   ),
 );

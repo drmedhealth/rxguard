@@ -14,7 +14,9 @@ import { useProfileStore } from "@/stores/profileStore";
 import { navigateToTab, useUIStore } from "@/stores/uiStore";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
-import { ORGAN_LABEL, PREGNANCY_LABEL, SEX_LABEL, toKg } from "../lib/labels";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { ORGAN_LABEL, PREGNANCY_LABEL, SEX_LABEL } from "../lib/labels";
+import { WeightField } from "./WeightField";
 
 function TagInput({
   label,
@@ -77,13 +79,8 @@ export function ProfilePanel() {
   const hydrated = useUIStore((s) => s.hydrated);
   const profile = useProfileStore((s) => s.profile);
   const { setProfile, reset } = useProfileStore.getState();
-  const [unit, setUnit] = useState<"kg" | "lb">("kg");
-  const [weightDraft, setWeightDraft] = useState<string | null>(null);
-  const weightShown =
-    weightDraft ??
-    (profile.weightKg === null
-      ? ""
-      : String(unit === "kg" ? profile.weightKg : Math.round(profile.weightKg / 0.45359237)));
+  const units = useSettingsStore((s) => s.units);
+  const setUnits = useSettingsStore((s) => s.setUnits);
 
   const recheck = () => {
     navigateToTab("interactions");
@@ -161,41 +158,12 @@ export function ProfilePanel() {
             </Select>
           )}
         </Field>
-        <Field label="Weight" hint="Optional: used for weight-based dosing cautions">
-          {(p) => (
-            <div className="flex gap-2">
-              <Input
-                {...p}
-                type="number"
-                inputMode="decimal"
-                min={1}
-                value={weightShown}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setWeightDraft(value);
-                  if (value.trim() === "") setProfile({ weightKg: null });
-                  else {
-                    const kg = toKg(Number(value), unit);
-                    if (kg !== null) setProfile({ weightKg: kg });
-                  }
-                }}
-                onBlur={() => setWeightDraft(null)}
-              />
-              <Select
-                aria-label="Weight unit"
-                className="w-24"
-                value={unit}
-                onChange={(e) => {
-                  setWeightDraft(null);
-                  setUnit(e.target.value === "lb" ? "lb" : "kg");
-                }}
-              >
-                <option value="kg">kg</option>
-                <option value="lb">lb</option>
-              </Select>
-            </div>
-          )}
-        </Field>
+        <WeightField
+          weightKg={profile.weightKg}
+          onWeightChange={(weightKg) => setProfile({ weightKg })}
+          units={units}
+          onUnitsChange={setUnits}
+        />
         <Field label="Pregnancy">
           {(p) => (
             <Select

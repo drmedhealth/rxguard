@@ -15,6 +15,7 @@ import {
   ProfileSchema,
   ProviderIdSchema,
   QualitySchema,
+  UnitSystemSchema,
   WalletInfoSchema,
 } from "@/domain/schemas";
 import { z } from "zod";
@@ -30,6 +31,11 @@ export const BackupSettingsSchema = z.object({
   effort: EffortSchema.optional(),
   quality: QualitySchema.optional(),
   remindersEnabled: z.boolean().optional(),
+  /**
+   * Display units. Measurements in the backup are always metric (e.g.
+   * profile.weightKg); files made before this field existed simply omit it.
+   */
+  units: UnitSystemSchema.optional(),
 });
 export type BackupSettings = z.infer<typeof BackupSettingsSchema>;
 

@@ -31,13 +31,3 @@ export const SEX_LABEL: Record<Sex, string> = {
   male: "Male",
   intersex: "Intersex",
 };
-
-export const KG_PER_LB = 0.45359237;
-
-/** Pure: kilograms from a weight in the given unit, rounded to 0.1 kg; null if invalid. */
-export function toKg(value: number, unit: "kg" | "lb"): number | null {
-  if (!Number.isFinite(value) || value <= 0) return null;
-  const kg = unit === "kg" ? value : value * KG_PER_LB;
-  const rounded = Math.round(kg * 10) / 10;
-  return rounded >= 1 && rounded <= 500 ? rounded : null;
-}

@@ -45,6 +45,66 @@ test.describe("RxGuard smoke", () => {
     await expect(list).not.toContainText("Warfarin");
   });
 
+  test("weight entered in lb shows on the wallet card and follows the units setting", async ({
+    browser,
+  }) => {
+    // A US browser with nothing saved defaults to Imperial.
+    const context = await browser.newContext({ locale: "en-US" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByLabel("Search RxNorm").fill("Zz weight med");
+    await page.getByRole("option", { name: /Add “Zz weight med” manually/ }).click();
+    await page.getByRole("button", { name: "Add to my list" }).click();
+
+    await page.getByRole("tab", { name: /Profile/ }).click();
+    const units = page.getByRole("radiogroup", { name: "Weight units" });
+    await expect(units.getByRole("radio", { name: "lb" })).toHaveAttribute("aria-checked", "true");
+    const weight = page.getByLabel("Weight (lb)");
+    await weight.fill("2000");
+    await weight.blur();
+    await expect(page.getByRole("alert").filter({ hasText: "Enter a weight" })).toHaveText(
+      "Enter a weight between 2.3 and 1,102.3 lb.",
+    );
+    await weight.fill("176");
+    await weight.blur();
+    await expect(page.getByRole("alert").filter({ hasText: "Enter a weight" })).toHaveCount(0);
+
+    // Switching converts the value instead of clearing it.
+    await units.getByRole("radio", { name: "kg" }).click();
+    await expect(page.getByLabel("Weight (kg)")).toHaveValue("79.8");
+    await units.getByRole("radio", { name: "lb" }).click();
+    await expect(page.getByLabel("Weight (lb)")).toHaveValue("176");
+
+    await page.getByRole("tab", { name: /Wallet card/ }).click();
+    const card = page.locator("#wallet-card");
+    await expect(card).toContainText("176 lb");
+
+    // The Settings toggle drives the same preference.
+    await page.getByRole("button", { name: /^Settings/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await dialog.getByRole("radio", { name: "Metric (kg)" }).click();
+    await page.keyboard.press("Escape");
+    await expect(card).toContainText("79.8 kg");
+    await expect(card).not.toContainText(" lb");
+
+    // The preference and the metric value persist across reloads.
+    await page.reload();
+    await page.getByRole("tab", { name: /Profile/ }).click();
+    await expect(page.getByLabel("Weight (kg)")).toHaveValue("79.8");
+    await context.close();
+  });
+
+  test("a browser outside the US defaults to metric units", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "en-GB" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByRole("tab", { name: /Profile/ }).click();
+    await expect(
+      page.getByRole("radiogroup", { name: "Weight units" }).getByRole("radio", { name: "kg" }),
+    ).toHaveAttribute("aria-checked", "true");
+    await context.close();
+  });
+
   test("settings drawer opens with providers and data controls, closes with Escape", async ({
     page,
   }) => {
