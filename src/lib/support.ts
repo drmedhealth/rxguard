@@ -4,7 +4,7 @@
  */
 export const SUPPORT = {
   githubSponsors: "https://github.com/sponsors/drmedhealth",
-  kofi: "https://ko-fi.com/KOFI_USERNAME", // TODO(owner): set Ko-fi username
+  kofi: "https://ko-fi.com/drnileshlp",
   buyMeACoffee: "https://buymeacoffee.com/drnileshlp",
   btc: "bc1q9zzd3725w54uxh6wuty4cw2ua0myk8m42hr86t",
   eth: "0xDaE66ac4dB7FF14EE7ceEEBaAa6d5a916fB30E0d",

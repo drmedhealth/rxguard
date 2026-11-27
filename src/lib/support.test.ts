@@ -8,7 +8,8 @@ describe("SUPPORT", () => {
   });
 
   it("hides links that still contain a placeholder username", () => {
-    expect(isPlaceholderLink(SUPPORT.kofi)).toBe(true);
+    expect(isPlaceholderLink("https://ko-fi.com/KOFI_USERNAME")).toBe(true);
+    expect(isPlaceholderLink(SUPPORT.kofi)).toBe(false);
     expect(isPlaceholderLink(SUPPORT.buyMeACoffee)).toBe(false);
     expect(isPlaceholderLink(SUPPORT.githubSponsors)).toBe(false);
   });
