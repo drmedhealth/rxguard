@@ -4,11 +4,17 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState, SkeletonList } from "@/components/ui/Feedback";
 import type { Medication } from "@/domain/schemas";
-import { loadDemo } from "@/features/demo/lib/loadDemo";
+import { startDemo } from "@/features/demo/lib/sandbox";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { findExistingDuplicate } from "@/features/interactions/lib/duplicates";
+import { useAdherenceStore } from "@/stores/adherenceStore";
+import { useDemoStore } from "@/stores/demoStore";
 import { useMedsStore } from "@/stores/medsStore";
 import { navigateToTab, useUIStore } from "@/stores/uiStore";
 import { useState } from "react";
 import { toast } from "sonner";
+import { applyMedEdit } from "../lib/edit";
+import { ingredientsForManualName } from "../lib/ingredients";
 import { emptyDraft, type MedDraft, splitRxNormName } from "../lib/naming";
 import { type DrugSuggestion, getIngredients } from "../lib/rxnav";
 import { LabelScanner } from "./LabelScanner";
@@ -25,6 +31,7 @@ interface EditorState {
 
 export function MedsPanel() {
   const hydrated = useUIStore((s) => s.hydrated);
+  const demo = useDemoStore((s) => s.active);
   const meds = useMedsStore((s) => s.meds);
   const { add, update, remove, restore } = useMedsStore.getState();
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -47,14 +54,39 @@ export function MedsPanel() {
     });
   };
 
-  const onSave = (draft: MedDraft) => {
-    if (draft.id) {
+  const onSave = async (input: MedDraft) => {
+    const original = input.id ? meds.find((m) => m.id === input.id) : undefined;
+    const { draft, unlinked } = original
+      ? applyMedEdit(original, input)
+      : { draft: input, unlinked: false };
+    const duplicate = findExistingDuplicate(meds, draft);
+    if (duplicate) {
+      const ok = await confirmDialog({
+        title: `${duplicate.name} is already on your list`,
+        description:
+          "Listing the same medicine twice can make it look like you take a double dose, and can hide that you are taking the same ingredient twice. Save it anyway only if it really is a separate prescription.",
+        confirmLabel: "Save anyway",
+        cancelLabel: "Go back",
+      });
+      if (!ok) return;
+    }
+    if (draft.id && original) {
       update(draft.id, draft);
-      toast.success(`${draft.name} updated`);
+      void useAdherenceStore
+        .getState()
+        .migrateTimes(draft.id, original.times, draft.times)
+        .catch(() => toast.error("Could not move dose history to the new times"));
+      toast.success(`${draft.name} updated`, {
+        description: unlinked
+          ? "Renamed, so it is no longer linked to RxNorm. Search for it to link it again."
+          : undefined,
+      });
     } else {
       add({
         ...draft,
-        ingredients: draft.ingredients.length ? draft.ingredients : [draft.name.toLowerCase()],
+        ingredients: draft.ingredients.length
+          ? draft.ingredients
+          : ingredientsForManualName(draft.name),
       });
       toast.success(`${draft.name} added`, {
         action: { label: "Check interactions", onClick: () => navigateToTab("interactions") },
@@ -98,7 +130,7 @@ export function MedsPanel() {
             key={editor.key}
             initial={editor.draft}
             notice={editor.notice}
-            onSave={onSave}
+            onSave={(draft) => void onSave(draft)}
             onCancel={() => setEditor(null)}
           />
         ) : null}
@@ -108,7 +140,11 @@ export function MedsPanel() {
         <CardHeader
           title="My medications"
           description={
-            hydrated ? `${meds.length} on your list · stored only in this browser` : "Loading…"
+            !hydrated
+              ? "Loading…"
+              : demo
+                ? `${meds.length} on the demo list · not saved`
+                : `${meds.length} on your list · stored only in this browser`
           }
           actions={
             meds.length > 1 ? (
@@ -132,8 +168,8 @@ export function MedsPanel() {
               title="No medications yet"
               description="Add what you take, including over-the-counter medicines and supplements, or explore with a sample list."
               action={
-                <Button icon="play" onClick={loadDemo}>
-                  Load demo list
+                <Button icon="play" onClick={startDemo}>
+                  Try the demo
                 </Button>
               }
             />

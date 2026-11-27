@@ -16,7 +16,11 @@ type Status = "idle" | "loading" | "done" | "error";
 /** RxNorm autocomplete following the WAI-ARIA combobox pattern. */
 export function MedSearch({ onPick, onManual }: MedSearchProps) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<DrugSuggestion[]>([]);
+  // Results are tied to the query they answer, so a fast typist never picks a stale match.
+  const [found, setFound] = useState<{ query: string; items: DrugSuggestion[] }>({
+    query: "",
+    items: [],
+  });
   const [spelling, setSpelling] = useState<string[]>([]);
   const [status, setStatus] = useState<Status>("idle");
   const [open, setOpen] = useState(false);
@@ -32,10 +36,11 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
     const timer = setTimeout(() => {
       setStatus("loading");
       searchDrugs(term, controller.signal)
-        .then(async (found) => {
-          setResults(found);
-          setActive(found.length ? 0 : -1);
-          setSpelling(found.length ? [] : await spellingSuggestions(term, controller.signal));
+        .then(async (items) => {
+          const spell = items.length ? [] : await spellingSuggestions(term, controller.signal);
+          setFound({ query: term, items });
+          setActive(items.length ? 0 : -1);
+          setSpelling(spell);
           setStatus("done");
         })
         .catch((error: unknown) => {
@@ -51,7 +56,7 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
   const choose = (suggestion: DrugSuggestion) => {
     onPick(suggestion);
     setQuery("");
-    setResults([]);
+    setFound({ query: "", items: [] });
     setOpen(false);
   };
 
@@ -62,6 +67,8 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
     setOpen(false);
   };
 
+  const fresh = found.query === query.trim();
+  const results = fresh ? found.items : [];
   // Options: results, then the manual entry row.
   const optionCount = results.length + (query.trim() ? 1 : 0);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -76,7 +83,8 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
       event.preventDefault();
       const picked = results[active];
       if (picked) choose(picked);
-      else manual();
+      // Wait for results for what was typed rather than guessing a manual entry.
+      else if (active === results.length || (fresh && status !== "loading")) manual();
     } else if (event.key === "Escape") {
       setOpen(false);
     }
@@ -112,10 +120,7 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
           onChange={(e) => {
             setQuery(e.target.value);
             setOpen(true);
-            if (e.target.value.trim().length < 2) {
-              setResults([]);
-              setStatus("idle");
-            }
+            if (e.target.value.trim().length < 2) setStatus("idle");
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -171,7 +176,7 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
               <span className="text-muted font-mono text-xs">RxCUI {r.rxcui}</span>
             </li>
           ))}
-          {status === "done" && results.length === 0 ? (
+          {status === "done" && fresh && results.length === 0 ? (
             <li role="presentation" className="text-muted px-3 py-2 text-sm">
               No RxNorm match.
               {spelling.length ? (
