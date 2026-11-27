@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 import { ReminderRunner } from "@/features/schedule/components/ReminderRunner";
 import { SettingsDrawer } from "@/features/settings/components/SettingsDrawer";
 import { MotionConfig } from "framer-motion";
@@ -33,6 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <SettingsDrawer />
         <CommandPalette />
         <ReminderRunner />
+        <ConfirmHost />
         <ThemedToaster />
       </MotionConfig>
     </ThemeProvider>

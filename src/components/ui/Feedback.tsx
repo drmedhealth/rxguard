@@ -49,6 +49,7 @@ interface AlertProps {
   title: string;
   children?: ReactNode;
   onRetry?: () => void;
+  retryLabel?: string;
 }
 
 const ALERT_TONE = {
@@ -57,7 +58,13 @@ const ALERT_TONE = {
   info: { box: "border-accent/40 bg-accent-soft", text: "text-accent", icon: "info" },
 } as const;
 
-export function Alert({ tone = "info", title, children, onRetry }: AlertProps) {
+export function Alert({
+  tone = "info",
+  title,
+  children,
+  onRetry,
+  retryLabel = "Retry",
+}: AlertProps) {
   const t = ALERT_TONE[tone];
   return (
     <div
@@ -71,7 +78,7 @@ export function Alert({ tone = "info", title, children, onRetry }: AlertProps) {
       </div>
       {onRetry ? (
         <Button size="sm" icon="refresh" onClick={onRetry}>
-          Retry
+          {retryLabel}
         </Button>
       ) : null}
     </div>
