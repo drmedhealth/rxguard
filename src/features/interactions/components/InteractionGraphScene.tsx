@@ -21,6 +21,8 @@ interface SceneProps {
 }
 
 const UP = new Vector3(0, 1, 0);
+/** Above this many medications, labels appear only on hover or selection. */
+export const CROWDED_NODES = 8;
 
 function Edge({
   edge,
@@ -90,6 +92,7 @@ function Node({
   color,
   labelColor,
   active,
+  showLabel,
   high,
   onHover,
   portal,
@@ -98,6 +101,8 @@ function Node({
   color: string;
   labelColor: string;
   active: boolean;
+  /** Crowded graphs show labels only for the hovered or selected nodes. */
+  showLabel: boolean;
   high: boolean;
   onHover: (id: string | null) => void;
   portal: RefObject<HTMLElement>;
@@ -121,20 +126,25 @@ function Node({
           toneMapped={false}
         />
       </mesh>
-      <Html
-        portal={portal}
-        center
-        position={[0, -0.62, 0]}
-        zIndexRange={[10, 0]}
-        style={{ pointerEvents: "none" }}
-      >
-        <span
-          style={{ color: labelColor }}
-          className="bg-surface-solid/90 border-line rounded-md border px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow-sm"
+      {showLabel ? (
+        <Html
+          portal={portal}
+          center
+          // Labels sit above nodes in the upper half and below in the lower half, so
+          // neighbouring labels on the ring do not overlap.
+          position={[0, node.position[1] >= 0 ? 0.62 : -0.62, 0]}
+          zIndexRange={active ? [20, 11] : [10, 0]}
+          style={{ pointerEvents: "none" }}
         >
-          {node.label}
-        </span>
-      </Html>
+          <span
+            style={{ color: labelColor }}
+            title={node.label}
+            className="bg-surface-solid/90 border-line block max-w-[9rem] truncate rounded-md border px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow-sm"
+          >
+            {node.label}
+          </span>
+        </Html>
+      ) : null}
     </group>
   );
 }
@@ -156,6 +166,7 @@ export default function InteractionGraphScene({
   const focusEdge = edges.find((e) => e.key === focusKey) ?? null;
   const touching = (edge: GraphEdge, nodeId: string) => edge.key.split("::").includes(nodeId);
   const severityColor = (s: Severity) => palette.severity[s];
+  const crowded = nodes.length > CROWDED_NODES;
 
   return (
     <Canvas
@@ -185,18 +196,23 @@ export default function InteractionGraphScene({
             />
           );
         })}
-        {nodes.map((node) => (
-          <Node
-            key={node.id}
-            node={node}
-            color={node.worst ? severityColor(node.worst) : palette.node}
-            labelColor={palette.label}
-            active={hoverNode === node.id || (focusEdge !== null && touching(focusEdge, node.id))}
-            high={high}
-            onHover={setHoverNode}
-            portal={portal}
-          />
-        ))}
+        {nodes.map((node) => {
+          const active =
+            hoverNode === node.id || (focusEdge !== null && touching(focusEdge, node.id));
+          return (
+            <Node
+              key={node.id}
+              node={node}
+              color={node.worst ? severityColor(node.worst) : palette.node}
+              labelColor={palette.label}
+              active={active}
+              showLabel={!crowded || active}
+              high={high}
+              onHover={setHoverNode}
+              portal={portal}
+            />
+          );
+        })}
         {focusEdge ? (
           <Html
             portal={portal}

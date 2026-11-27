@@ -10,6 +10,7 @@ import { type RefObject, useMemo, useRef } from "react";
 import { buildGraph } from "../lib/graphLayout";
 import { countBySeverity, SEVERITY_LABEL } from "../lib/severity";
 import { SEVERITIES } from "@/domain/schemas";
+import { plural } from "@/lib/utils";
 
 const InteractionGraphScene = dynamic(() => import("./InteractionGraphScene"), {
   ssr: false,
@@ -31,7 +32,7 @@ export function InteractionGraph({
   const setSelected = useUIStore((s) => s.setSelectedPair);
   const { nodes, edges } = useMemo(() => buildGraph(meds, findings), [meds, findings]);
   const counts = countBySeverity(findings.map((f) => f.severity));
-  const summary = `Interaction network of ${meds.length} medications with ${findings.length} interactions: ${SEVERITIES.map(
+  const summary = `Interaction network of ${plural(meds.length, "medication")} with ${plural(findings.length, "interaction")}: ${SEVERITIES.map(
     (s) => `${counts[s]} ${s}`,
   ).join(", ")}. The list below contains the same information.`;
 
@@ -79,7 +80,10 @@ export function InteractionGraph({
             {SEVERITY_LABEL[s]} ({counts[s]})
           </span>
         ))}
-        <span className="ml-auto hidden sm:inline">Drag to rotate · hover or click an edge</span>
+        <span className="ml-auto hidden sm:inline">
+          Drag to rotate · hover or click an edge
+          {meds.length > 8 ? " · hover a node to see its name" : ""}
+        </span>
       </figcaption>
     </figure>
   );
