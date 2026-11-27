@@ -14,6 +14,8 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { DataSection } from "@/features/data/components/DataSection";
 import { type TestResult, testConnection } from "../lib/testConnection";
 
 export function SettingsDrawer() {
@@ -78,7 +80,14 @@ export function SettingsDrawer() {
   };
 
   const onClear = async () => {
-    if (!window.confirm("Remove every saved API key from this browser?")) return;
+    const ok = await confirmDialog({
+      title: "Remove every saved API key?",
+      description:
+        "All provider keys and the device encryption key are deleted from this browser. You will need to paste your keys again to run checks.",
+      confirmLabel: "Remove keys",
+      tone: "danger",
+    });
+    if (!ok) return;
     await clearAllKeys();
     refreshKeys();
     setKeyDraft("");
@@ -97,8 +106,8 @@ export function SettingsDrawer() {
         setTesting(false);
         setOpen(false);
       }}
-      title="AI settings"
-      description="Bring your own key. Requests go straight from this browser to the provider."
+      title="Settings"
+      description="Bring your own AI key, choose 3D quality, and manage your data."
       footer={
         <p className="text-muted flex items-start gap-2 text-xs">
           <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
@@ -304,6 +313,8 @@ export function SettingsDrawer() {
             Auto lowers quality when the frame rate drops. Reduced-motion settings pause animation.
           </p>
         </div>
+
+        <DataSection />
       </div>
     </Drawer>
   );

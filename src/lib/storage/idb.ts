@@ -81,3 +81,24 @@ export function idbGetAll<T>(store: StoreName): Promise<T[]> {
 export async function idbClear(store: StoreName): Promise<void> {
   await run(store, "readwrite", (s) => s.clear());
 }
+
+/** Closes the connection (if open) and deletes the whole database. */
+export async function deleteDatabase(): Promise<void> {
+  if (!isIndexedDBAvailable()) return;
+  const pending = dbPromise;
+  dbPromise = null;
+  if (pending) {
+    try {
+      (await pending).close();
+    } catch {
+      // The connection never opened; nothing to close.
+    }
+  }
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DB_NAME);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error("Could not delete IndexedDB"));
+    // Another tab holds the database open; it is deleted once that tab closes.
+    request.onblocked = () => resolve();
+  });
+}

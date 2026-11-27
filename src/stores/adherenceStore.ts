@@ -18,6 +18,8 @@ interface AdherenceState {
   mark: (date: string, medId: string, time: string, status: DoseStatus) => Promise<void>;
   unmark: (date: string, medId: string, time: string) => Promise<void>;
   clearAll: () => Promise<void>;
+  /** Replaces the whole history (used by backup import). */
+  replaceAll: (records: AdherenceRecord[]) => Promise<void>;
   /** Moves a medication's records to its new dose times after an edit. */
   migrateTimes: (medId: string, oldTimes: string[], newTimes: string[]) => Promise<void>;
   /** Demo sandbox: start from an empty, memory-only history. */
@@ -58,6 +60,13 @@ export const useAdherenceStore = create<AdherenceState>()((set, get) => ({
   clearAll: async () => {
     if (!isDemoSandbox()) await clearAdherence();
     set({ records: [] });
+  },
+  replaceAll: async (records) => {
+    if (!isDemoSandbox()) {
+      await clearAdherence();
+      for (const record of records) await putRecord(record);
+    }
+    set({ records, loaded: true, error: null });
   },
   migrateTimes: async (medId, oldTimes, newTimes) => {
     const mapping = planTimeMigration(oldTimes, newTimes);

@@ -10,7 +10,10 @@ import { useAdherenceStore } from "@/stores/adherenceStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
 import { useDemoStore } from "@/stores/demoStore";
 import { useMedsStore } from "@/stores/medsStore";
+import { EMPTY_WALLET_INFO } from "@/domain/schemas";
+import { usePrnStore } from "@/stores/prnStore";
 import { useProfileStore } from "@/stores/profileStore";
+import { useWalletStore } from "@/stores/walletStore";
 import { navigateToTab } from "@/stores/uiStore";
 import { toast } from "sonner";
 import { DEMO_MEDS, DEMO_PROFILE, DEMO_REPORT, demoInputKey } from "./demoData";
@@ -23,6 +26,8 @@ export function enterDemo(): void {
   useAdherenceStore.getState().enterSandbox();
   useMedsStore.getState().replaceAll(DEMO_MEDS);
   useProfileStore.setState({ profile: DEMO_PROFILE });
+  usePrnStore.setState({ doses: [] });
+  useWalletStore.setState({ info: EMPTY_WALLET_INFO });
   useAnalysisStore.getState().clear();
   useAnalysisStore.getState().setReport({
     ...DEMO_REPORT,
@@ -41,6 +46,8 @@ export async function exitDemo(): Promise<void> {
     useMedsStore.persist.rehydrate(),
     useProfileStore.persist.rehydrate(),
     useAnalysisStore.persist.rehydrate(),
+    usePrnStore.persist.rehydrate(),
+    useWalletStore.persist.rehydrate(),
   ]);
   await useAdherenceStore.getState().exitSandbox();
 }

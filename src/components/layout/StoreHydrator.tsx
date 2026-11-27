@@ -3,6 +3,7 @@
 import { listStoredProviders } from "@/lib/crypto/keystore";
 import { useAnalysisStore } from "@/stores/analysisStore";
 import { useMedsStore } from "@/stores/medsStore";
+import { usePrnStore } from "@/stores/prnStore";
 import { useProfileStore } from "@/stores/profileStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -18,6 +19,7 @@ export function StoreHydrator() {
       useSettingsStore.persist.rehydrate(),
       useAnalysisStore.persist.rehydrate(),
       useWalletStore.persist.rehydrate(),
+      usePrnStore.persist.rehydrate(),
     ]).finally(() => {
       useSettingsStore.getState().setStoredKeys(listStoredProviders());
       useUIStore.getState().setHydrated();
