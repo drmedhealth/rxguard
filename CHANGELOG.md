@@ -6,12 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
-
-- Units preference (Imperial / Metric) in the profile and in Settings. It defaults to Imperial for US browsers (en-US, or the US, LR or MM region) and Metric elsewhere. Weight is entered and shown in the chosen unit, including on the wallet card, and validation messages use it too. Values are always stored in kilograms with the exact conversion (1 lb = 0.45359237 kg), and switching units converts the entered value instead of clearing it.
-- The AI prompt sends weight in both units, e.g. "80 kg (176.4 lb)". Backups keep metric values plus the units preference; older backups without it still import.
-
-## [0.2.0] — Unreleased
+## [0.2.0] - 2026-11-27
 
 ### Safety fixes
 
@@ -38,6 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Units preference (Imperial / Metric) in the profile and in Settings. It defaults to Imperial for US browsers (en-US, or the US, LR or MM region) and Metric elsewhere. Weight is entered and shown in the chosen unit, including on the wallet card, and validation messages use it too. Values are always stored in kilograms with the exact conversion (1 lb = 0.45359237 kg), and switching units converts the entered value instead of clearing it.
+- The AI prompt sends weight in both units, e.g. "80 kg (176.4 lb)". Backups keep metric values plus the units preference; older backups without it still import.
 - Late logging for the previous 7 days.
 - Optional sex and weight in the profile, passed to the condition-aware check.
 - Wallet card details: name, emergency contact, prescriber and pharmacy (printed only).
@@ -73,6 +70,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Light, dark and system themes, command palette, toasts, skeletons, error boundaries, and a 3D quality toggle with automatic downgrade.
 - Static export, Render Blueprint with security headers, CI workflow, Vitest unit tests and Playwright smoke tests.
 
-[Unreleased]: https://github.com/drmedhealth/rxguard/compare/v0.1.0...HEAD
-[0.2.0]: https://github.com/drmedhealth/rxguard/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/drmedhealth/rxguard/releases/tag/v0.1.0
+[Unreleased]: https://github.com/drmedhealth/rxguard/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/drmedhealth/rxguard/releases/tag/v0.2.0
+[0.1.0]: https://github.com/drmedhealth/rxguard/tree/bfdf805dd2cdf6afa17c1a2d3c1c153396c8bec6
