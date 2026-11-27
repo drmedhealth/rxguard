@@ -6,8 +6,9 @@ import { Icon } from "@/components/ui/Icon";
 import { loadDemo } from "@/features/demo/lib/loadDemo";
 import { useSceneSettings } from "@/lib/three/useSceneSettings";
 import { navigateToTab } from "@/stores/uiStore";
-import { motion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import dynamic from "next/dynamic";
+import { useRef } from "react";
 import { toast } from "sonner";
 
 const PillScene = dynamic(() => import("./PillScene"), { ssr: false, loading: () => null });
@@ -20,6 +21,9 @@ const POINTS = [
 
 export function Hero() {
   const settings = useSceneSettings();
+  const sectionRef = useRef<HTMLElement>(null);
+  // Stop the render loop while the hero is scrolled away (saves GPU and battery).
+  const inView = useInView(sectionRef, { margin: "120px 0px" });
 
   const onDemo = () => {
     loadDemo();
@@ -28,11 +32,16 @@ export function Hero() {
   };
 
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative isolate overflow-hidden">
+    <section
+      ref={sectionRef}
+      id="top"
+      aria-labelledby="hero-title"
+      className="relative isolate overflow-hidden"
+    >
       <div className="absolute inset-0 -z-10" aria-hidden="true">
         {settings.quality !== "off" ? (
           <ErrorBoundary fallback={() => null} area="3D scene">
-            <PillScene settings={settings} />
+            <PillScene settings={settings} active={inView} />
           </ErrorBoundary>
         ) : null}
       </div>

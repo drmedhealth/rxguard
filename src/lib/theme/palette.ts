@@ -16,8 +16,6 @@ export interface ScenePalette {
   severity: Record<Severity, string>;
   ambient: number;
   key: number;
-  /** Bloom reads poorly on light backgrounds, so it is reduced there. */
-  bloom: number;
 }
 
 export const SCENE_PALETTE: Record<"light" | "dark", ScenePalette> = {
@@ -33,7 +31,6 @@ export const SCENE_PALETTE: Record<"light" | "dark", ScenePalette> = {
     severity: { major: "#e11d48", moderate: "#d97706", minor: "#16a34a" },
     ambient: 0.9,
     key: 2.2,
-    bloom: 0.15,
   },
   dark: {
     background: "#060d0a",
@@ -47,6 +44,5 @@ export const SCENE_PALETTE: Record<"light" | "dark", ScenePalette> = {
     severity: { major: "#fb7185", moderate: "#fbbf24", minor: "#4ade80" },
     ambient: 0.35,
     key: 2.6,
-    bloom: 0.9,
   },
 };

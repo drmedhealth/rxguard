@@ -3,7 +3,6 @@
 import { type SceneSettings } from "@/lib/three/useSceneSettings";
 import { Float, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { useMemo, useRef } from "react";
 import type { Group } from "three";
 
@@ -123,8 +122,18 @@ function Pills({ settings }: { settings: SceneSettings }) {
   );
 }
 
-/** Hero scene: floating glossy procedural capsules and tablets. */
-export default function PillScene({ settings }: { settings: SceneSettings }) {
+/**
+ * Hero scene: floating glossy procedural capsules and tablets. No bloom or other
+ * glow post-processing: the design uses solid colours only (no gradients/halos).
+ * `active` is false while the hero is scrolled out of view, which stops rendering.
+ */
+export default function PillScene({
+  settings,
+  active = true,
+}: {
+  settings: SceneSettings;
+  active?: boolean;
+}) {
   return (
     <Canvas
       dpr={settings.dpr}
@@ -134,7 +143,7 @@ export default function PillScene({ settings }: { settings: SceneSettings }) {
         alpha: true,
         powerPreference: "high-performance",
       }}
-      frameloop={settings.reducedMotion ? "demand" : "always"}
+      frameloop={!active ? "never" : settings.reducedMotion ? "demand" : "always"}
       aria-hidden="true"
     >
       <PerformanceMonitor onDecline={settings.onDecline} />
@@ -146,16 +155,6 @@ export default function PillScene({ settings }: { settings: SceneSettings }) {
         color={settings.palette.accent}
       />
       <Pills settings={settings} />
-      {settings.quality === "high" ? (
-        <EffectComposer multisampling={0}>
-          <Bloom
-            intensity={settings.palette.bloom}
-            luminanceThreshold={0.55}
-            luminanceSmoothing={0.25}
-            mipmapBlur
-          />
-        </EffectComposer>
-      ) : null}
     </Canvas>
   );
 }

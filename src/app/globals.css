@@ -5,7 +5,8 @@
 
 /*
  * Design tokens. Flat, solid colours only. Every pair used for text meets
- * WCAG AA (4.5:1) against --bg and --surface-solid in its theme.
+ * WCAG AA (4.5:1) against --bg, --surface-solid, --surface-2 and its own
+ * "-soft" tint (badges, alerts) in its theme.
  * Keep in sync with src/lib/theme/palette.ts (used by the 3D scenes).
  */
 :root {
@@ -18,17 +19,17 @@
   --line-strong: rgb(12 40 29 / 0.24);
   --fg: #0b1d16;
   --muted: #44554d;
-  --accent: #047857;
+  --accent: #046c4e;
   --accent-hover: #065f46;
   --accent-fg: #ffffff;
-  --accent-soft: rgb(4 120 87 / 0.1);
+  --accent-soft: rgb(4 108 78 / 0.1);
   --sev-major: #be123c;
   --sev-major-soft: rgb(190 18 60 / 0.1);
-  --sev-moderate: #b45309;
-  --sev-moderate-soft: rgb(180 83 9 / 0.1);
-  --sev-minor: #15803d;
-  --sev-minor-soft: rgb(21 128 61 / 0.1);
-  --ring: #047857;
+  --sev-moderate: #9a4a07;
+  --sev-moderate-soft: rgb(154 74 7 / 0.1);
+  --sev-minor: #137236;
+  --sev-minor-soft: rgb(19 114 54 / 0.1);
+  --ring: #046c4e;
   --overlay: rgb(8 20 15 / 0.45);
   --shadow: 0 1px 2px rgb(12 40 29 / 0.06), 0 8px 24px rgb(12 40 29 / 0.08);
 }
