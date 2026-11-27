@@ -61,14 +61,16 @@ describe("computeAdherence", () => {
       // today: 08:00 not yet recorded
     ];
     const summary = computeAdherence([med], records, morning, 7);
-    expect(summary.days.at(-1)?.scheduled).toBe(1);
+    // 08:00 is still inside its grace window at 09:00, so it is not counted yet.
+    expect(summary.days.at(-1)?.scheduled).toBe(0);
     expect(summary.streak).toBe(1);
   });
 
   it("ignores days before a medication was added", () => {
     const newMed = { ...med, addedAt: new Date(2026, 2, 7, 7, 0).toISOString() };
     const summary = computeAdherence([newMed], [], today, 3);
-    expect(summary.days.map((d) => d.scheduled)).toEqual([0, 0, 2]);
+    // At 21:00 the 20:00 dose is still inside its grace window.
+    expect(summary.days.map((d) => d.scheduled)).toEqual([0, 0, 1]);
     expect(summary.days[0]?.rate).toBeNull();
   });
 
@@ -83,5 +85,35 @@ describe("computeAdherence", () => {
     const newMed = { ...med, addedAt: new Date(2026, 2, 7, 15, 0).toISOString() };
     const records = [record("2026-03-07", "08:00"), record("2026-03-07", "20:00")];
     expect(computeAdherence([newMed], records, today, 1).days[0]?.scheduled).toBe(2);
+  });
+});
+
+describe("computeAdherence grace window", () => {
+  it("does not count today's dose as scheduled while it is still due", () => {
+    // 20:30: the 20:00 dose is inside its 60-minute grace window.
+    const summary = computeAdherence(
+      [med],
+      [record("2026-03-07", "08:00")],
+      new Date(2026, 2, 7, 20, 30),
+      1,
+    );
+    expect(summary.days[0]).toMatchObject({ scheduled: 1, taken: 1, rate: 1 });
+  });
+
+  it("counts it once the window has ended, or as soon as it is recorded", () => {
+    const late = computeAdherence(
+      [med],
+      [record("2026-03-07", "08:00")],
+      new Date(2026, 2, 7, 21, 1),
+      1,
+    );
+    expect(late.days[0]).toMatchObject({ scheduled: 2, taken: 1 });
+    const recorded = computeAdherence(
+      [med],
+      [record("2026-03-07", "08:00"), record("2026-03-07", "20:00")],
+      new Date(2026, 2, 7, 20, 5),
+      1,
+    );
+    expect(recorded.days[0]).toMatchObject({ scheduled: 2, taken: 2 });
   });
 });

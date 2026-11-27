@@ -6,7 +6,7 @@ import {
   loadAdherence,
   putRecord,
 } from "@/features/schedule/lib/adherenceRepo";
-import { doseId } from "@/features/schedule/lib/schedule";
+import { doseId, migrateRecords, planTimeMigration } from "@/features/schedule/lib/schedule";
 import { create } from "zustand";
 import { isDemoSandbox } from "./demoStore";
 
@@ -18,6 +18,8 @@ interface AdherenceState {
   mark: (date: string, medId: string, time: string, status: DoseStatus) => Promise<void>;
   unmark: (date: string, medId: string, time: string) => Promise<void>;
   clearAll: () => Promise<void>;
+  /** Moves a medication's records to its new dose times after an edit. */
+  migrateTimes: (medId: string, oldTimes: string[], newTimes: string[]) => Promise<void>;
   /** Demo sandbox: start from an empty, memory-only history. */
   enterSandbox: () => void;
   /** Leave the sandbox and reload the user's history from IndexedDB. */
@@ -56,6 +58,18 @@ export const useAdherenceStore = create<AdherenceState>()((set, get) => ({
   clearAll: async () => {
     if (!isDemoSandbox()) await clearAdherence();
     set({ records: [] });
+  },
+  migrateTimes: async (medId, oldTimes, newTimes) => {
+    const mapping = planTimeMigration(oldTimes, newTimes);
+    if (mapping.size === 0) return;
+    const { put, remove } = migrateRecords(get().records, medId, mapping);
+    if (put.length === 0 && remove.length === 0) return;
+    if (!isDemoSandbox()) {
+      for (const id of remove) await clearDose(id);
+      for (const record of put) await putRecord(record);
+    }
+    const removed = new Set(remove);
+    set({ records: [...get().records.filter((r) => !removed.has(r.id)), ...put] });
   },
   enterSandbox: () => set({ records: [], loaded: true, error: null }),
   exitSandbox: async () => {

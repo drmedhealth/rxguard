@@ -1,13 +1,13 @@
 "use client";
 
 import { useAdherenceStore } from "@/stores/adherenceStore";
+import { useDemoStore } from "@/stores/demoStore";
 import { useMedsStore } from "@/stores/medsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
-import { toISODate } from "@/lib/utils";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { buildDailyTimeline, slotsDueForReminder } from "../lib/schedule";
+import { remindersDue } from "../lib/schedule";
 import { useNow } from "../lib/useNow";
 
 /**
@@ -18,6 +18,8 @@ import { useNow } from "../lib/useNow";
 export function ReminderRunner() {
   const hydrated = useUIStore((s) => s.hydrated);
   const enabled = useSettingsStore((s) => s.remindersEnabled);
+  // No reminders for the sample list while the demo sandbox is open.
+  const demo = useDemoStore((s) => s.active);
   const meds = useMedsStore((s) => s.meds);
   const records = useAdherenceStore((s) => s.records);
   const loaded = useAdherenceStore((s) => s.loaded);
@@ -29,14 +31,10 @@ export function ReminderRunner() {
   }, [hydrated, loaded]);
 
   useEffect(() => {
-    if (!hydrated || !enabled || !now) return;
-    const date = toISODate(now);
+    if (!hydrated || !enabled || demo || !now) return;
     const recorded = new Set(records.map((r) => r.id));
-    const due = slotsDueForReminder(
-      buildDailyTimeline(meds, date),
-      now.getHours() * 60 + now.getMinutes(),
-      (id) => recorded.has(id) || notified.current.has(id),
-    );
+    // Includes yesterday's late slots, so a 23:58 dose still reminds just after midnight.
+    const due = remindersDue(meds, now, (id) => recorded.has(id) || notified.current.has(id));
     for (const slot of due) {
       notified.current.add(slot.id);
       const body = `${slot.med.name}${slot.med.strength ? ` ${slot.med.strength}` : ""} · ${slot.med.dose || "1 dose"}`;
@@ -57,7 +55,7 @@ export function ReminderRunner() {
         },
       });
     }
-  }, [hydrated, enabled, now, meds, records]);
+  }, [hydrated, enabled, demo, now, meds, records]);
 
   return null;
 }

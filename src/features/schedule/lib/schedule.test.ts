@@ -6,6 +6,9 @@ import {
   doseId,
   nextDose,
   normalizeTimes,
+  migrateRecords,
+  planTimeMigration,
+  remindersDue,
   slotsDueForReminder,
   slotState,
 } from "./schedule";
@@ -76,5 +79,52 @@ describe("slotsDueForReminder", () => {
     expect(slotsDueForReminder(slots, 8 * 60 + 10, () => false)).toHaveLength(0);
     expect(slotsDueForReminder(slots, 7 * 60 + 59, () => false)).toHaveLength(0);
     expect(slotsDueForReminder(slots, 8 * 60, () => true)).toHaveLength(0);
+  });
+});
+
+describe("dose time migration", () => {
+  it("maps moved times in order and keeps unchanged ones", () => {
+    expect([...planTimeMigration(["08:00", "20:00"], ["09:00", "20:00"])]).toEqual([
+      ["08:00", "09:00"],
+    ]);
+    expect(planTimeMigration(["08:00"], ["08:00", "20:00"]).size).toBe(0);
+    expect([...planTimeMigration(["08:00", "14:00"], ["07:00"])]).toEqual([["08:00", "07:00"]]);
+  });
+
+  it("moves records to the new slot id without overwriting existing ones", () => {
+    const rec = (date: string, time: string) => ({
+      id: doseId(date, "m", time),
+      date,
+      medId: "m",
+      time,
+      status: "taken" as const,
+      recordedAt: "",
+    });
+    const records = [
+      rec("2026-03-01", "08:00"),
+      rec("2026-03-02", "08:00"),
+      rec("2026-03-02", "09:00"),
+    ];
+    const { put, remove } = migrateRecords(records, "m", new Map([["08:00", "09:00"]]));
+    expect(remove).toEqual([
+      doseId("2026-03-01", "m", "08:00"),
+      doseId("2026-03-02", "m", "08:00"),
+    ]);
+    expect(put.map((r) => r.id)).toEqual([doseId("2026-03-01", "m", "09:00")]);
+  });
+});
+
+describe("remindersDue across midnight", () => {
+  const late = makeMed({ id: "late", times: ["23:58"], frequency: "bedtime" });
+
+  it("still reminds for yesterday's 23:58 dose at 00:03", () => {
+    const due = remindersDue([late], new Date(2026, 2, 8, 0, 3), () => false);
+    expect(due.map((s) => s.id)).toEqual([doseId("2026-03-07", "late", "23:58")]);
+  });
+
+  it("does not remind outside the window or when already handled", () => {
+    expect(remindersDue([late], new Date(2026, 2, 8, 0, 30), () => false)).toEqual([]);
+    expect(remindersDue([late], new Date(2026, 2, 8, 0, 3), () => true)).toEqual([]);
+    expect(remindersDue([late], new Date(2026, 2, 7, 23, 59), () => false)).toHaveLength(1);
   });
 });

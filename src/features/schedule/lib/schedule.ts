@@ -126,3 +126,78 @@ export function slotsDueForReminder(
     return nowMinutes >= t && nowMinutes - t < windowMin && !isHandled(slot.id);
   });
 }
+
+/**
+ * Pure: how dose records should follow a medication whose times changed.
+ * Times kept as-is map to themselves; the remaining old times are paired, in
+ * order, with the remaining new times (08:00 -> 09:00 when one time moved).
+ * Old times with no counterpart are left out (that slot no longer exists).
+ */
+export function planTimeMigration(
+  oldTimes: readonly string[],
+  newTimes: readonly string[],
+): Map<string, string> {
+  const before = normalizeTimes(oldTimes);
+  const after = normalizeTimes(newTimes);
+  const mapping = new Map<string, string>();
+  const removed = before.filter((t) => !after.includes(t));
+  const added = after.filter((t) => !before.includes(t));
+  removed.forEach((time, i) => {
+    const target = added[i];
+    if (target) mapping.set(time, target);
+  });
+  return mapping;
+}
+
+/** Pure: records of `medId` moved to their new time slot (ids follow the time). */
+export function migrateRecords<R extends { id: string; date: string; medId: string; time: string }>(
+  records: readonly R[],
+  medId: string,
+  mapping: Map<string, string>,
+): { put: R[]; remove: string[] } {
+  const existing = new Set(records.map((r) => r.id));
+  const put: R[] = [];
+  const remove: string[] = [];
+  for (const record of records) {
+    if (record.medId !== medId) continue;
+    const time = mapping.get(record.time);
+    if (!time) continue;
+    const id = doseId(record.date, medId, time);
+    remove.push(record.id);
+    // Never overwrite a record already logged for the new slot.
+    if (!existing.has(id)) put.push({ ...record, id, time });
+  }
+  return { put, remove };
+}
+
+/**
+ * Pure: reminder candidates around `now`, including yesterday's late-evening
+ * slots so a 23:58 dose still reminds at 00:03 (timers in background tabs are
+ * throttled). Each slot's `minutes` is relative to today's midnight.
+ */
+export function remindersDue(
+  meds: readonly Medication[],
+  now: Date,
+  isHandled: (slotId: string) => boolean,
+  windowMin = REMINDER_WINDOW_MIN,
+): DoseSlot[] {
+  const today = toISODate(now);
+  const yesterday = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const candidates = [
+    ...buildDailyTimeline(meds, yesterday).map((slot) => ({
+      slot,
+      minutes: clockToMinutes(slot.time) - 24 * 60,
+    })),
+    ...buildDailyTimeline(meds, today).map((slot) => ({
+      slot,
+      minutes: clockToMinutes(slot.time),
+    })),
+  ];
+  return candidates
+    .filter(
+      ({ slot, minutes }) =>
+        nowMinutes >= minutes && nowMinutes - minutes < windowMin && !isHandled(slot.id),
+    )
+    .map(({ slot }) => slot);
+}

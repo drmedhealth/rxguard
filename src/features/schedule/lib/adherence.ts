@@ -1,6 +1,6 @@
 import type { AdherenceRecord, Medication } from "@/domain/schemas";
 import { addDays, clockToMinutes, toISODate } from "@/lib/utils";
-import { buildDailyTimeline, isBeforeAdded } from "./schedule";
+import { buildDailyTimeline, DUE_WINDOW_MIN, isBeforeAdded } from "./schedule";
 
 export interface DayAdherence {
   date: string;
@@ -24,7 +24,7 @@ export interface AdherenceSummary {
 /**
  * Pure: adherence over the `windowDays` days ending at `today` (inclusive).
  * A medication only counts from the moment it was added. Today counts only the
- * doses whose scheduled time has already passed.
+ * doses that were recorded or whose grace window (DUE_WINDOW_MIN) has ended.
  */
 export function computeAdherence(
   meds: readonly Medication[],
@@ -42,7 +42,11 @@ export function computeAdherence(
     const active = meds.filter((m) => toISODate(new Date(m.addedAt)) <= date);
     const slots = buildDailyTimeline(active, date).filter(
       (slot) =>
-        (date !== todayISO || clockToMinutes(slot.time) <= nowMinutes) &&
+        // Today, a dose only counts once it is recorded or its grace window has ended
+        // (it is still "due", not missed, during the window).
+        (date !== todayISO ||
+          byId.has(slot.id) ||
+          nowMinutes - clockToMinutes(slot.time) > DUE_WINDOW_MIN) &&
         // Doses scheduled before the medication was added only count if recorded.
         (byId.has(slot.id) || !isBeforeAdded(slot.med, date, slot.time)),
     );
