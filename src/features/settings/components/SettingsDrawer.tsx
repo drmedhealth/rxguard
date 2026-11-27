@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataSection } from "@/features/data/components/DataSection";
 import { type TestResult, testConnection } from "../lib/testConnection";
+import { ModelPicker } from "./ModelPicker";
 
 export function SettingsDrawer() {
   const open = useUIStore((s) => s.settingsOpen);
@@ -216,19 +217,7 @@ export function SettingsDrawer() {
           </Alert>
         )}
 
-        <Field label="Model" hint={`Default: ${info.defaultModel}`}>
-          {(props) => (
-            <Input
-              {...props}
-              spellCheck={false}
-              value={settings.models[settings.provider]}
-              onChange={(e) => settings.setModel(settings.provider, e.target.value)}
-              onBlur={(e) => {
-                if (!e.target.value.trim()) settings.setModel(settings.provider, info.defaultModel);
-              }}
-            />
-          )}
-        </Field>
+        <ModelPicker key={settings.provider} provider={settings.provider} />
 
         {info.configurableBaseUrl ? (
           <Field label="Ollama base URL" hint="Usually http://localhost:11434">
@@ -286,7 +275,8 @@ export function SettingsDrawer() {
           {result ? (
             result.ok ? (
               <Alert tone="info" title={`Connected to ${info.label} (${result.latencyMs} ms)`}>
-                Structured output works with {settings.models[settings.provider]}.
+                Structured output works with{" "}
+                {settings.models[settings.provider].trim() || info.defaultModel}.
               </Alert>
             ) : (
               <Alert tone="error" title={result.title}>

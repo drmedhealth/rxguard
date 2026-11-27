@@ -102,6 +102,16 @@ Keys are encrypted with **AES-GCM (256-bit)** using a non-extractable `CryptoKey
 | OpenRouter              | `anthropic/claude-opus-5.5` | Depends on model    | OpenAI-compatible `json_schema`                                                                    | Yes        | Browser calls supported.                              |
 | Ollama (local)          | `llama3.2-vision`           | With a vision model | `/api/chat` with `format` JSON schema                                                              | No         | Requires `OLLAMA_ORIGINS` (see below).                |
 
+Settings has a **Model** dropdown per provider. Pick **Custom model…** to enter any other model id.
+
+| Provider       | Models in the dropdown                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Anthropic      | `claude-opus-5-5` (best accuracy, default), `claude-sonnet-5-5` (faster), `claude-haiku-5-5` (fastest)            |
+| OpenAI         | `gpt-5.5` (best accuracy, default), `gpt-5.4-mini` (faster, lower cost)                                           |
+| Google Gemini  | `gemini-3.8-flash` (recommended, default), `gemini-3.6-flash` (previous version), `gemini-3.5-flash-lite`         |
+| OpenRouter     | `anthropic/claude-opus-5.5` (default), `anthropic/claude-sonnet-5.5`, `openai/gpt-5.5`, `google/gemini-3.8-flash` |
+| Ollama (local) | `llama3.2-vision` (default), `qwen2.5vl`, `gemma3`, `llava`                                                       |
+
 Every model response is validated with **zod**. If validation fails, RxGuard retries once and tells the model which fields were invalid. Provider errors are mapped to clear messages: an invalid key (401/403), rate limits (429), provider outages, refusals, truncated output, and CORS hints for Ollama.
 
 ### Provider setup
