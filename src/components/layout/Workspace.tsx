@@ -11,6 +11,7 @@ import { SchedulePanel } from "@/features/schedule/components/SchedulePanel";
 import { CostTips } from "@/features/tips/components/CostTips";
 import { WalletCard } from "@/features/wallet-card/components/WalletCard";
 import { DemoBanner } from "@/features/demo/components/DemoBanner";
+import { FirstRunGuide } from "@/features/settings/components/FirstRunGuide";
 import { useCurrentReport } from "@/features/interactions/lib/useCurrentReport";
 import { useMedsStore } from "@/stores/medsStore";
 import { TAB_LABEL, TABS, type TabId, useUIStore } from "@/stores/uiStore";
@@ -61,6 +62,7 @@ export function Workspace() {
       className="mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6"
     >
       <DemoBanner />
+      <FirstRunGuide />
       <div className="print:hidden">
         <Tabs
           items={items}

@@ -24,6 +24,7 @@ const PersistedSettingsSchema = z.object({
   effort: EffortSchema.catch("medium"),
   quality: QualitySchema.catch("auto"),
   remindersEnabled: z.boolean().catch(false),
+  onboardingDismissed: z.boolean().catch(false),
 });
 
 interface SettingsState {
@@ -33,6 +34,8 @@ interface SettingsState {
   effort: Effort;
   quality: Quality;
   remindersEnabled: boolean;
+  /** The first-run guide was closed. */
+  onboardingDismissed: boolean;
   /** Providers with an encrypted key on this device (not persisted; read from the keystore). */
   storedKeys: ProviderId[];
   setProvider: (provider: ProviderId) => void;
@@ -41,12 +44,19 @@ interface SettingsState {
   setEffort: (effort: Effort) => void;
   setQuality: (quality: Quality) => void;
   setRemindersEnabled: (enabled: boolean) => void;
+  setOnboardingDismissed: (dismissed: boolean) => void;
   setStoredKeys: (providers: ProviderId[]) => void;
 }
 
 type PersistedSettings = Pick<
   SettingsState,
-  "provider" | "models" | "ollamaBaseUrl" | "effort" | "quality" | "remindersEnabled"
+  | "provider"
+  | "models"
+  | "ollamaBaseUrl"
+  | "effort"
+  | "quality"
+  | "remindersEnabled"
+  | "onboardingDismissed"
 >;
 
 export const useSettingsStore = create<SettingsState>()(
@@ -58,6 +68,7 @@ export const useSettingsStore = create<SettingsState>()(
       effort: "medium",
       quality: "auto",
       remindersEnabled: false,
+      onboardingDismissed: false,
       storedKeys: [],
       setProvider: (provider) => set({ provider }),
       setModel: (provider, model) => set((s) => ({ models: { ...s.models, [provider]: model } })),
@@ -65,6 +76,7 @@ export const useSettingsStore = create<SettingsState>()(
       setEffort: (effort) => set({ effort }),
       setQuality: (quality) => set({ quality }),
       setRemindersEnabled: (remindersEnabled) => set({ remindersEnabled }),
+      setOnboardingDismissed: (onboardingDismissed) => set({ onboardingDismissed }),
       setStoredKeys: (storedKeys) => set({ storedKeys }),
     }),
     {
@@ -78,6 +90,7 @@ export const useSettingsStore = create<SettingsState>()(
           effort: s.effort,
           quality: s.quality,
           remindersEnabled: s.remindersEnabled,
+          onboardingDismissed: s.onboardingDismissed,
         }),
         { sandboxed: false },
       ),
