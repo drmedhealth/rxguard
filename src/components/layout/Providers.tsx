@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { Toaster } from "sonner";
 import { CommandPalette } from "./CommandPalette";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
+import { ServiceWorker } from "./ServiceWorker";
 import { StoreHydrator } from "./StoreHydrator";
 
 function ThemedToaster() {
@@ -35,6 +36,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <CommandPalette />
         <ReminderRunner />
         <ConfirmHost />
+        <ServiceWorker />
         <ThemedToaster />
       </MotionConfig>
     </ThemeProvider>
