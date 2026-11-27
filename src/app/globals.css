@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/* Dark mode follows the class next-themes puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Flat, solid colours only. Every pair used for text meets
+ * WCAG AA (4.5:1) against --bg and --surface-solid in its theme.
+ * Keep in sync with src/lib/theme/palette.ts (used by the 3D scenes).
+ */
+:root {
+  color-scheme: light;
+  --bg: #f2f5f3;
+  --surface: rgb(255 255 255 / 0.74);
+  --surface-solid: #ffffff;
+  --surface-2: #e6ece9;
+  --line: rgb(12 40 29 / 0.12);
+  --line-strong: rgb(12 40 29 / 0.24);
+  --fg: #0b1d16;
+  --muted: #44554d;
+  --accent: #047857;
+  --accent-hover: #065f46;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(4 120 87 / 0.1);
+  --sev-major: #be123c;
+  --sev-major-soft: rgb(190 18 60 / 0.1);
+  --sev-moderate: #b45309;
+  --sev-moderate-soft: rgb(180 83 9 / 0.1);
+  --sev-minor: #15803d;
+  --sev-minor-soft: rgb(21 128 61 / 0.1);
+  --ring: #047857;
+  --overlay: rgb(8 20 15 / 0.45);
+  --shadow: 0 1px 2px rgb(12 40 29 / 0.06), 0 8px 24px rgb(12 40 29 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #060d0a;
+  --surface: rgb(16 27 22 / 0.7);
+  --surface-solid: #0e1814;
+  --surface-2: #15231d;
+  --line: rgb(214 255 236 / 0.1);
+  --line-strong: rgb(214 255 236 / 0.2);
+  --fg: #e5f1eb;
+  --muted: #9cb2a8;
+  --accent: #34d399;
+  --accent-hover: #6ee7b7;
+  --accent-fg: #03140d;
+  --accent-soft: rgb(52 211 153 / 0.12);
+  --sev-major: #fb7185;
+  --sev-major-soft: rgb(251 113 133 / 0.14);
+  --sev-moderate: #fbbf24;
+  --sev-moderate-soft: rgb(251 191 36 / 0.13);
+  --sev-minor: #4ade80;
+  --sev-minor-soft: rgb(74 222 128 / 0.12);
+  --ring: #6ee7b7;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-major: var(--sev-major);
+  --color-major-soft: var(--sev-major-soft);
+  --color-moderate: var(--sev-moderate);
+  --color-moderate-soft: var(--sev-moderate-soft);
+  --color-minor: var(--sev-minor);
+  --color-minor-soft: var(--sev-minor-soft);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --shadow-card: var(--shadow);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle square grid drawn with solid 1px lines (an SVG tile). */
+.bg-grid {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M48 0H0V48' fill='none' stroke='%2388a89a' stroke-opacity='0.14'/%3E%3C/svg%3E");
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printing: only the wallet card is printed. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #wallet-card,
+  #wallet-card * {
+    visibility: visible;
+  }
+  #wallet-card {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}

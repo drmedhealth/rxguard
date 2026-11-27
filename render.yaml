@@ -1,0 +1,61 @@
+# Render Blueprint: deploys RxGuard as a static site.
+# RxGuard is a single-route static export (`next build` -> ./out). The export
+# emits index.html and 404.html, so no SPA rewrite rule is required.
+services:
+  - type: web
+    name: rxguard
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    pullRequestPreviewsEnabled: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Optional: set to your public URL for sitemap/robots/Open Graph.
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=63072000; includeSubDomains; preload
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      # connect-src lists every endpoint the browser talks to directly.
+      # If you point Ollama at a host other than localhost:11434, add it here.
+      - path: /*
+        name: Content-Security-Policy
+        value: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline';
+          style-src 'self' 'unsafe-inline';
+          img-src 'self' data: blob:;
+          font-src 'self' data:;
+          worker-src 'self' blob:;
+          connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai https://rxnav.nlm.nih.gov https://api.fda.gov http://localhost:11434 http://127.0.0.1:11434;
+          frame-ancestors 'none';
+          base-uri 'self';
+          form-action 'self';
+          object-src 'none'
+      - path: /_next/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      # Generated metadata images are exported without a file extension.
+      - path: /opengraph-image
+        name: Content-Type
+        value: image/png
+      - path: /apple-icon
+        name: Content-Type
+        value: image/png

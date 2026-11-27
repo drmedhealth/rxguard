@@ -1,0 +1,74 @@
+import type { AdherenceRecord } from "@/domain/schemas";
+import { makeMed } from "@/test/fixtures";
+import { describe, expect, it } from "vitest";
+import { computeAdherence } from "./adherence";
+import { doseId } from "./schedule";
+
+const med = makeMed({
+  id: "m",
+  times: ["08:00", "20:00"],
+  frequency: "twice-daily",
+  addedAt: "2026-02-01T00:00:00",
+});
+
+function record(
+  date: string,
+  time: string,
+  status: AdherenceRecord["status"] = "taken",
+): AdherenceRecord {
+  return {
+    id: doseId(date, "m", time),
+    date,
+    medId: "m",
+    time,
+    status,
+    recordedAt: `${date}T09:00:00Z`,
+  };
+}
+
+describe("computeAdherence", () => {
+  // Local time 2026-03-07 21:00, after both doses.
+  const today = new Date(2026, 2, 7, 21, 0);
+
+  it("computes per-day and overall rates", () => {
+    const records = [
+      record("2026-03-07", "08:00"),
+      record("2026-03-07", "20:00"),
+      record("2026-03-06", "08:00"),
+      record("2026-03-06", "20:00", "skipped"),
+    ];
+    const summary = computeAdherence([med], records, today, 2);
+    expect(summary.days.map((d) => [d.date, d.taken, d.skipped, d.scheduled])).toEqual([
+      ["2026-03-06", 1, 1, 2],
+      ["2026-03-07", 2, 0, 2],
+    ]);
+    expect(summary.rate).toBe(0.75);
+  });
+
+  it("counts a streak of fully adherent days", () => {
+    const records = ["2026-03-05", "2026-03-06", "2026-03-07"].flatMap((d) => [
+      record(d, "08:00"),
+      record(d, "20:00"),
+    ]);
+    expect(computeAdherence([med], records, today, 7).streak).toBe(3);
+  });
+
+  it("does not break the streak for a today that is still in progress", () => {
+    const morning = new Date(2026, 2, 7, 9, 0);
+    const records = [
+      record("2026-03-06", "08:00"),
+      record("2026-03-06", "20:00"),
+      // today: 08:00 not yet recorded
+    ];
+    const summary = computeAdherence([med], records, morning, 7);
+    expect(summary.days.at(-1)?.scheduled).toBe(1);
+    expect(summary.streak).toBe(1);
+  });
+
+  it("ignores days before a medication was added", () => {
+    const newMed = { ...med, addedAt: new Date(2026, 2, 7, 7, 0).toISOString() };
+    const summary = computeAdherence([newMed], [], today, 3);
+    expect(summary.days.map((d) => d.scheduled)).toEqual([0, 0, 2]);
+    expect(summary.days[0]?.rate).toBeNull();
+  });
+});
