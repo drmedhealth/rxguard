@@ -1,4 +1,4 @@
-import type { Medication } from "@/domain/schemas";
+import { type Medication, NO_PRN_LIMITS } from "@/domain/schemas";
 
 /** Builds a valid medication for tests. */
 export function makeMed(overrides: Partial<Medication> = {}): Medication {
@@ -14,6 +14,8 @@ export function makeMed(overrides: Partial<Medication> = {}): Medication {
     instructions: "",
     source: "manual",
     addedAt: "2026-01-01T08:00:00.000Z",
+    prn: NO_PRN_LIMITS,
+    supply: null,
     ...overrides,
   };
 }

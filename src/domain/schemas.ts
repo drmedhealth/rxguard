@@ -67,6 +67,26 @@ export type Confidence = z.infer<typeof ConfidenceSchema>;
 /** 24h "HH:MM" clock time. */
 export const ClockTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
 
+/** Limits for as-needed (PRN) medicines, used for "took a dose" warnings. */
+export const PrnLimitsSchema = z.object({
+  /** Minimum hours between doses, e.g. 4 for "every 4 hours as needed". */
+  minIntervalHours: z.number().positive().max(72).nullable(),
+  /** Maximum doses in any 24 hours. */
+  maxPerDay: z.number().int().positive().max(48).nullable(),
+});
+export type PrnLimits = z.infer<typeof PrnLimitsSchema>;
+export const NO_PRN_LIMITS: PrnLimits = { minIntervalHours: null, maxPerDay: null };
+
+/** Refill tracking: units on hand when last counted. */
+export const SupplySchema = z.object({
+  /** Units (tablets, capsules, ml...) on hand at `countedAt`. */
+  onHand: z.number().min(0).max(100_000),
+  countedAt: z.string(),
+  /** Warn when the estimated supply drops to this many days or fewer. */
+  lowDays: z.number().int().min(0).max(90),
+});
+export type Supply = z.infer<typeof SupplySchema>;
+
 export const MedicationSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1, "Name is required"),
@@ -80,6 +100,8 @@ export const MedicationSchema = z.object({
   instructions: z.string(),
   source: z.enum(["search", "scan", "manual", "demo"]),
   addedAt: z.string(),
+  prn: PrnLimitsSchema.default(NO_PRN_LIMITS),
+  supply: SupplySchema.nullable().default(null),
 });
 export type Medication = z.infer<typeof MedicationSchema>;
 
@@ -98,8 +120,15 @@ export const PregnancyStatusSchema = z.enum([
 ]);
 export type PregnancyStatus = z.infer<typeof PregnancyStatusSchema>;
 
+export const SexSchema = z.enum(["not-specified", "female", "male", "intersex"]);
+export type Sex = z.infer<typeof SexSchema>;
+
 export const ProfileSchema = z.object({
   age: z.number().int().min(0).max(130).nullable(),
+  /** Sex assigned at birth, optional: affects dosing and some label warnings. */
+  sex: SexSchema.default("not-specified"),
+  /** Body weight in kilograms, optional. */
+  weightKg: z.number().min(1).max(500).nullable().default(null),
   pregnancy: PregnancyStatusSchema,
   kidney: OrganFunctionSchema,
   liver: OrganFunctionSchema,
@@ -110,6 +139,8 @@ export type Profile = z.infer<typeof ProfileSchema>;
 
 export const EMPTY_PROFILE: Profile = {
   age: null,
+  sex: "not-specified",
+  weightKg: null,
   pregnancy: "not-applicable",
   kidney: "unknown",
   liver: "unknown",
@@ -159,7 +190,7 @@ export type LifestyleNote = z.infer<typeof LifestyleNoteSchema>;
 
 export const ConditionAlertSchema = z.object({
   medId: z.string(),
-  factor: z.enum(["age", "pregnancy", "kidney", "liver", "allergy", "condition"]),
+  factor: z.enum(["age", "sex", "weight", "pregnancy", "kidney", "liver", "allergy", "condition"]),
   severity: SeveritySchema,
   note: z.string(),
   section: CitationSectionSchema,
@@ -205,6 +236,11 @@ export const InteractionReportSchema = z.object({
   sources: z.array(LabelSourceSchema),
   /** Med ids whose openFDA label lookup failed (network/HTTP error, not "no label"). */
   labelErrors: z.array(z.string()).default([]),
+  /**
+   * Ingredients of combination products whose own FDA label was not found, so
+   * that part of the product was not label-grounded.
+   */
+  labelGaps: z.array(z.object({ medId: z.string(), ingredient: z.string() })).default([]),
   /** Model findings discarded because they named unknown medications or pairs. */
   unresolvedFindings: z.number().int().default(0),
   /**
@@ -252,6 +288,33 @@ export const AdherenceRecordSchema = z.object({
   recordedAt: z.string(),
 });
 export type AdherenceRecord = z.infer<typeof AdherenceRecordSchema>;
+
+/** One logged dose of an as-needed medicine. */
+export const PrnDoseSchema = z.object({
+  id: z.string().min(1),
+  medId: z.string().min(1),
+  takenAt: z.string(),
+});
+export type PrnDose = z.infer<typeof PrnDoseSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Wallet card                                                                */
+/* -------------------------------------------------------------------------- */
+
+/** Optional details printed on the wallet card only (never sent to an AI model). */
+export const WalletInfoSchema = z.object({
+  name: z.string().max(120).default(""),
+  emergencyContact: z.string().max(200).default(""),
+  prescriber: z.string().max(200).default(""),
+  pharmacy: z.string().max(200).default(""),
+});
+export type WalletInfo = z.infer<typeof WalletInfoSchema>;
+export const EMPTY_WALLET_INFO: WalletInfo = {
+  name: "",
+  emergencyContact: "",
+  prescriber: "",
+  pharmacy: "",
+};
 
 /* -------------------------------------------------------------------------- */
 /* Settings                                                                   */
