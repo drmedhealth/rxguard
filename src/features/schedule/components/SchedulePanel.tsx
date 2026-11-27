@@ -15,6 +15,12 @@ import { toast } from "sonner";
 import { computeAdherence } from "../lib/adherence";
 import { buildDailyTimeline, isBeforeAdded, type SlotState, slotState } from "../lib/schedule";
 import { useNow } from "../lib/useNow";
+import { buildIcs } from "../lib/ics";
+import { supplyStatus } from "../lib/refill";
+import { AsNeededLog } from "./AsNeededLog";
+import { SupplyCard } from "./SupplyCard";
+import { downloadText } from "@/lib/download";
+import { usePrnStore } from "@/stores/prnStore";
 
 /** How many past days can be logged late. */
 const BACKFILL_DAYS = 7;
@@ -74,6 +80,13 @@ export function SchedulePanel() {
     [meds, records, now],
   );
   const asNeeded = meds.filter((m) => m.frequency === "as-needed");
+  const prnDoses = usePrnStore((s) => s.doses);
+  const lowSupply = now
+    ? meds.flatMap((med) => {
+        const status = supplyStatus(med, prnDoses, now);
+        return status?.low ? [{ med, daysLeft: status.daysLeft }] : [];
+      })
+    : [];
 
   if (!hydrated || !now || !loaded) return <SkeletonList rows={4} label="Loading schedule" />;
 
@@ -145,6 +158,20 @@ export function SchedulePanel() {
           <p className="text-muted mt-3 text-xs">
             Forgot to log something? Mark doses from the last {BACKFILL_DAYS} days here.
           </p>
+        ) : null}
+        {lowSupply.length ? (
+          <div className="mt-4">
+            <Alert tone="warning" title="Running low">
+              {lowSupply
+                .map(({ med, daysLeft }) =>
+                  daysLeft === null
+                    ? `${med.name} (nearly out)`
+                    : `${med.name} (${daysLeft} days left)`,
+                )
+                .join(", ")}
+              . Arrange a refill with your pharmacy.
+            </Alert>
+          </div>
         ) : null}
         {error ? (
           <div className="mt-4">
@@ -237,22 +264,10 @@ export function SchedulePanel() {
             })}
           </ol>
         )}
-        {asNeeded.length ? (
-          <div className="border-line mt-6 border-t pt-4">
-            <p className="text-fg text-sm font-semibold">As needed</p>
-            <ul className="text-muted mt-1 text-sm">
-              {asNeeded.map((m) => (
-                <li key={m.id}>
-                  {m.name} {m.strength}
-                  {m.instructions ? ` · ${m.instructions}` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
       </Card>
 
       <div className="flex flex-col gap-6">
+        <AsNeededLog meds={asNeeded} now={now} />
         <Card className="p-5">
           <CardHeader as="h3" title="Reminders" />
           <div className="mt-4">
@@ -269,7 +284,30 @@ export function SchedulePanel() {
               }}
             />
           </div>
+          <div className="border-line mt-4 flex flex-col gap-2 border-t pt-4">
+            <p className="text-muted text-xs">
+              Browsers cannot remind you once this tab is closed. Add your dose times to your own
+              calendar app instead: the file is created on this device.
+            </p>
+            <div>
+              <Button
+                size="sm"
+                icon="calendar"
+                disabled={meds.every((m) => m.frequency === "as-needed" || m.times.length === 0)}
+                onClick={() => {
+                  downloadText("rxguard-doses.ics", buildIcs(meds, new Date()), "text/calendar");
+                  toast.success("Calendar file downloaded", {
+                    description: "Open it to add daily dose reminders to your calendar.",
+                  });
+                }}
+              >
+                Add to calendar (.ics)
+              </Button>
+            </div>
+          </div>
         </Card>
+
+        <SupplyCard meds={meds} now={now} />
 
         <Card className="p-5">
           <CardHeader
