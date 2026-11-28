@@ -287,7 +287,7 @@ export function InteractionsPanel() {
             {sources.length === 0 ? (
               <p className="text-muted mt-3 text-sm">No FDA labels were used for this check.</p>
             ) : (
-              <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                 {sources.map((source, index) => (
                   <li
                     key={`${source.medId}-${source.setId ?? source.title}-${index}`}

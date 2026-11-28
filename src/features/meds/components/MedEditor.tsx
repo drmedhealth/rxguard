@@ -89,7 +89,7 @@ export function MedEditor({ initial, onSave, onCancel, notice }: MedEditorProps)
             )
           }
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             label="Name"
             error={error}
@@ -198,7 +198,7 @@ export function MedEditor({ initial, onSave, onCancel, notice }: MedEditorProps)
             ) : null}
           </fieldset>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Minimum hours between doses" hint="Optional, e.g. 4 for “every 4 hours”">
               {(p) => (
                 <Input
@@ -232,7 +232,7 @@ export function MedEditor({ initial, onSave, onCancel, notice }: MedEditorProps)
           </div>
         )}
 
-        <fieldset className="grid gap-4 sm:grid-cols-2">
+        <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <legend className="text-fg mb-2 text-sm font-medium">Refill tracking (optional)</legend>
           <Field label="Amount on hand" hint="Tablets, capsules or ml you have now">
             {(p) => (

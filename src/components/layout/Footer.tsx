@@ -7,7 +7,7 @@ const link = "text-accent underline underline-offset-2";
 export function Footer() {
   return (
     <footer className="border-line mt-24 border-t print:hidden">
-      <div className="text-muted mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-3">
+      <div className="text-muted mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-3">
         <div>
           <p className="text-fg font-semibold">RxGuard</p>
           <p className="mt-2">Open-source, local-first medication safety. MIT licensed.</p>

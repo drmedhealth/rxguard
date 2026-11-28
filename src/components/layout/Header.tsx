@@ -22,7 +22,7 @@ const PAGE_LINKS = [
 ] as const;
 
 const navItem =
-  "text-muted hover:bg-surface-2 hover:text-fg rounded-lg px-3 py-1.5 text-sm font-medium transition-colors";
+  "text-muted hover:bg-surface-2 hover:text-fg rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors";
 
 export function Header() {
   const pathname = usePathname();
@@ -84,7 +84,7 @@ export function Header() {
           <span className="bg-accent text-accent-fg grid h-8 w-8 place-items-center rounded-xl">
             <Icon name="shield" size={18} />
           </span>
-          <span className="text-fg">RxGuard</span>
+          <span className="text-fg max-[359px]:sr-only">RxGuard</span>
         </Link>
 
         <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 lg:flex">
@@ -101,7 +101,7 @@ export function Header() {
             href={REPO_URL}
             target="_blank"
             rel="noreferrer"
-            className="border-line-strong text-fg hover:border-accent hover:text-accent hidden h-9 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors sm:inline-flex"
+            className="border-line-strong text-fg hover:border-accent hover:text-accent hidden h-9 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium whitespace-nowrap transition-colors sm:inline-flex lg:hidden xl:inline-flex"
           >
             <Icon name="star" size={15} />
             <span>Star on GitHub</span>

@@ -113,7 +113,7 @@ export function SchedulePanel() {
       .catch(() => toast.error("Could not save to this browser's storage"));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <Card className="p-5">
         <CardHeader
           title={isToday ? "Today" : "Log a past day"}

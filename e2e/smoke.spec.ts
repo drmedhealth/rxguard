@@ -206,3 +206,28 @@ test.describe("mobile (390px)", () => {
     await expect(tab).toBeInViewport();
   });
 });
+
+test.describe("narrow phones (320px)", () => {
+  test.use({ viewport: { width: 320, height: 700 } });
+
+  test("no horizontal page scroll on any page or workspace tab", async ({ page }) => {
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    for (const path of ["/", "/privacy", "/terms", "/support"]) {
+      await page.goto(path);
+      expect(await overflow(), path).toBeLessThanOrEqual(0);
+    }
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try the demo" }).first().click();
+    for (const name of ["Medications", "Interactions", "Schedule", "Profile", "Wallet card"]) {
+      await page.getByRole("tab", { name: new RegExp(name) }).click();
+      await expect(page.getByRole("tab", { name: new RegExp(name) })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(await overflow(), name).toBeLessThanOrEqual(0);
+    }
+  });
+});

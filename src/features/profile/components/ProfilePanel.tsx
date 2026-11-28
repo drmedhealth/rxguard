@@ -126,7 +126,7 @@ export function ProfilePanel() {
           </>
         }
       />
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
         <Field label="Age" hint="Older adults are more sensitive to many medicines">
           {(p) => (
             <Input
