@@ -69,3 +69,6 @@ services:
       - path: /apple-icon
         name: Content-Type
         value: image/png
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json
