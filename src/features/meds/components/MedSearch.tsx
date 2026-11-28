@@ -28,6 +28,14 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
   const [retryToken, setRetryToken] = useState(0);
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  // Pending close from the last blur. Cancelled on refocus so a quick return to the
+  // field (e.g. tapping away and back) doesn't close the list while the user types.
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelBlurClose = () => {
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+    blurTimer.current = null;
+  };
+  useEffect(() => cancelBlurClose, []);
 
   useEffect(() => {
     const term = query.trim();
@@ -122,8 +130,14 @@ export function MedSearch({ onPick, onManual }: MedSearchProps) {
             setOpen(true);
             if (e.target.value.trim().length < 2) setStatus("idle");
           }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onFocus={() => {
+            cancelBlurClose();
+            setOpen(true);
+          }}
+          onBlur={() => {
+            cancelBlurClose();
+            blurTimer.current = setTimeout(() => setOpen(false), 150);
+          }}
           onKeyDown={onKeyDown}
           className="border-line-strong bg-surface-solid text-fg placeholder:text-muted/80 hover:border-accent/60 focus-visible:border-accent h-12 w-full rounded-xl border pr-10 pl-10 text-base transition-colors"
         />
