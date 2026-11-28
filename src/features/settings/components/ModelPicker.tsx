@@ -14,11 +14,14 @@ export function ModelPicker({ provider }: { provider: ProviderId }) {
   const model = useSettingsStore((s) => s.models[provider]);
   const setModel = useSettingsStore((s) => s.setModel);
   const known = info.modelOptions.some((o) => o.id === model);
-  // The model that was selected when "Custom model…" was picked. Deriving visibility from it
-  // (instead of a boolean) collapses the custom field again if the model changes elsewhere,
-  // e.g. after a backup restore, without setting state in an effect.
-  const [customFrom, setCustomFrom] = useState<string | null>(null);
-  const showCustom = !known || customFrom === model;
+  // Set while the user is entering a custom id: the model selected when they picked
+  // "Custom model…" and the text typed since. The field stays open while the stored model is
+  // one of the two, even if the text passes through a listed id (e.g. "gpt-5.4-mini" on the
+  // way to "gpt-5.4-mini-ft"), and collapses if the model changes elsewhere (Reset defaults,
+  // backup restore) without setting state in an effect.
+  const [custom, setCustom] = useState<{ from: string; text: string } | null>(null);
+  const editingCustom = custom !== null && (model === custom.text || model === custom.from);
+  const showCustom = !known || editingCustom;
 
   return (
     <div className="flex flex-col gap-3">
@@ -30,10 +33,10 @@ export function ModelPicker({ provider }: { provider: ProviderId }) {
             onChange={(e) => {
               const next = e.target.value;
               if (next === CUSTOM_MODEL) {
-                setCustomFrom(model);
+                setCustom({ from: model, text: "" });
                 return;
               }
-              setCustomFrom(null);
+              setCustom(null);
               setModel(provider, next);
             }}
           >
@@ -54,11 +57,15 @@ export function ModelPicker({ provider }: { provider: ProviderId }) {
           {(props) => (
             <Input
               {...props}
-              value={known ? "" : model}
+              value={known && custom?.text !== model ? "" : model}
               placeholder={info.defaultModel}
               spellCheck={false}
               autoComplete="off"
-              onChange={(e) => setModel(provider, e.target.value)}
+              onChange={(e) => {
+                const text = e.target.value;
+                setCustom({ from: custom?.from ?? model, text });
+                setModel(provider, text);
+              }}
               onBlur={(e) => {
                 if (!e.target.value.trim()) setModel(provider, info.defaultModel);
               }}
