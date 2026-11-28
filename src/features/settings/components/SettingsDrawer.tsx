@@ -262,6 +262,16 @@ export function SettingsDrawer() {
             Test connection
           </Button>
           <Button
+            variant="ghost"
+            onClick={() => {
+              settings.resetProviderDefaults(settings.provider);
+              setResult(null);
+              toast.success(`${info.label} model and options reset to defaults`);
+            }}
+          >
+            Reset defaults
+          </Button>
+          <Button
             variant="danger"
             icon="trash"
             onClick={() => void onClear()}

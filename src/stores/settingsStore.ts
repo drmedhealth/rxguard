@@ -74,6 +74,8 @@ interface SettingsState {
   setOnboardingDismissed: (dismissed: boolean) => void;
   setUnits: (units: UnitSystem) => void;
   setStoredKeys: (providers: ProviderId[]) => void;
+  /** Restores a provider's model (and Ollama URL / Anthropic effort) to the defaults. Keys are kept. */
+  resetProviderDefaults: (provider: ProviderId) => void;
 }
 
 type PersistedSettings = Pick<
@@ -110,6 +112,14 @@ export const useSettingsStore = create<SettingsState>()(
       setOnboardingDismissed: (onboardingDismissed) => set({ onboardingDismissed }),
       setUnits: (units) => set({ units }),
       setStoredKeys: (storedKeys) => set({ storedKeys }),
+      resetProviderDefaults: (provider) =>
+        set((s) => ({
+          models: { ...s.models, [provider]: PROVIDERS[provider].defaultModel },
+          ...(provider === "ollama"
+            ? { ollamaBaseUrl: PROVIDERS.ollama.defaultBaseUrl ?? "" }
+            : {}),
+          ...(provider === "anthropic" ? { effort: "medium" as const } : {}),
+        })),
     }),
     {
       ...persistOptions<SettingsState, PersistedSettings>(
